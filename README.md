@@ -64,11 +64,33 @@ What this shows:
 We measured a confinement time τ: the number of tokens after which the model's advantage over chance has halved.
 
 - **τ is about 95 tokens** when training on 64 tokens (94 and 96 on the two seeds measured), and 103 with mixed training lengths.
-- **The plasma leaks slowly inside the training length and faster beyond it**: about 5% of the remaining advantage is lost per block of 8 tokens up to 64 tokens, then 12% to 19% per block after that. Training on mixed lengths removes part of that extra leak. The base leak of about 5% per block remains, and it is what sets τ: at that rate the advantage halves in about 13 blocks.
+- **The plasma leaks slowly inside the training length and faster beyond it**: about 5% of the remaining advantage is lost per block of 8 tokens up to 64 tokens, then 12% to 19% per block after that. Training on mixed lengths removes part of that extra leak. At this training budget a base leak of about 5% per block remains, and it is what sets τ: at that rate the advantage halves in about 13 blocks.
 - **The gate is not the culprit.** It stays mostly closed (opening around 0.17) and steady at every position.
 - **The plasma works, but we cannot read it.** A linear probe recovers the very first token of the sequence from the plasma dozens of tokens later, so information does persist. But no probe we tried, linear or a small MLP, recovers the running sum itself, even at positions out of attention's reach where the model's own answer is still about 90% right. The state is in there in a code we do not understand yet.
 
-That last point is the reason the design includes a readability loss (the "J-lens"), which has not been switched on yet. A plasma you cannot inspect is exactly what this project wants to avoid.
+### What sets the leak
+
+We then changed one thing at a time in the reference model (one seed per row, on a GPU):
+
+| Change | Confinement time τ | Accuracy on tokens 65 to 96 |
+|---|---|---|
+| Reference (8 slots, 2 laps, 6,000 steps) | 89 tokens | 0.66 |
+| Three times the training budget | 162 tokens | 0.97 |
+| Width 128 instead of 64 | 106 tokens | 0.78 |
+| 16 slots instead of 8 | 104 tokens | 0.74 |
+| 4 laps instead of 2 | 95 tokens | 0.71 |
+| Gate starts half open | 93 tokens | 0.70 |
+| 1 lap instead of 2 | 92 tokens | 0.67 |
+| No normalisation of the plasma | 74 tokens | 0.52 |
+
+- **Mostly the training budget.** With three times more steps the leak inside the training length falls from 5.3% to 0.2% per block, and the plasma holds the state well beyond twice the training length. The first models were simply under-trained.
+- **Then capacity.** A wider model or more slots both help.
+- **Normalising the plasma matters.** Without it confinement gets clearly worse.
+- **The number of laps and the initial gate hardly matter.**
+
+Two cautions. The same seed gives τ = 96 on a CPU and 89 on a GPU, so differences of about ten tokens are noise. And the full-context GPT has not yet been given the same threefold budget: until it has, we do not know how much of Tore's lead survives longer training.
+
+That last point about readability is the reason the design includes a readability loss (the "J-lens"), which has not been switched on yet. A plasma you cannot inspect is exactly what this project wants to avoid.
 
 Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
 
@@ -88,7 +110,7 @@ We ran the four models on Shakespeare, character by character (tiny models, 2,00
 - **This test could not have shown a gain.** The full-context GPT is no better than the windowed one at the training length, so in this setting there was nothing to win from long-range memory in the first place.
 - **Tore stays stable on longer texts**, like the windowed GPT, where the full-context GPT breaks down beyond its training length.
 
-The next test is built so that long-range context matters: larger models, sequences of 512 characters and a short attention window. It needs a GPU; see below.
+A first attempt with larger models on the same corpus was stopped early: Shakespeare is far too small for models of several million parameters, which overfit within a few hundred steps. The next test uses 100 MB of Wikipedia (enwik8), sequences of 512 bytes and a short attention window, so that long-range context can matter. It needs a GPU; see below.
 
 ## What the results do not show
 
@@ -119,8 +141,9 @@ Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations) 
 
 ```bash
 python experiments.py language                       # the small language test above (CPU)
-python experiments.py leak --device cuda --jobs 2    # what sets the leak of the plasma?
-python experiments.py language_large --device cuda   # language where long context can matter
+python experiments.py leak --device cuda --jobs 2    # what sets the leak of the plasma? (done)
+python experiments.py budget --device cuda --jobs 2  # Tore against the GPT at three times the budget
+python experiments.py language_large --device cuda   # language on 100 MB of Wikipedia
 ```
 
 ## Repository layout

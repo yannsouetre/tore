@@ -29,17 +29,20 @@ All numbers are in [RESULTS.md](RESULTS.md).
 
 7. **On language there is no gain so far.** On character-level Shakespeare with tiny models, Tore is slightly ahead of its inertial ablation but behind a windowed GPT with two more layers. The test was uninformative about the plasma: full context did not beat a short window there, so there was no long-range benefit to capture. Local-attention models, Tore included, stay stable at four times the training length, where the full-context GPT breaks down.
 
+8. **The base leak is mostly under-training.** One change at a time against the reference model (one seed each, GPU): three times the training budget takes τ from 89 to 162 tokens and the leak inside the training length from 5.3% to 0.2% per block. A wider model (τ 106) or 16 slots (τ 104) help. Removing the normalisation of the plasma hurts (τ 74). The number of laps and the initial gate hardly matter. Run-to-run noise is about ten tokens of τ (same seed: 96 on CPU, 89 on GPU).
+9. **Shakespeare is too small for models of several million parameters.** They overfit within about 600 steps. The interrupted run showed Tore and its ablation level at their best point; the GPT baselines were not trained.
+
 ## What we do not know
 
 - Whether any of this holds on a harder task, on language, or at a useful scale.
 - How much the spread between seeds matters (three seeds at most).
 - Whether the comparison survives exact matching in compute and a tuned GPT baseline.
-- What sets the base leak: training budget, number of slots, number of laps, the normalisation, or the code itself.
+- Whether Tore keeps its lead over the full-context GPT when both get three times the training budget.
 
 ## Next steps, in order
 
-1. **Attack the base leak** (`experiments.py leak`, prepared, to run on Colab). One change at a time against the reference model: three times the training budget, 16 slots, 1 and 4 laps, no output normalisation, gate half open, width 128. Measure the leak per block each time.
-2. **Language where long context can matter** (`experiments.py language_large`, prepared, to run on Colab). A few million parameters, sequences of 512 characters, attention window of 16. The measure of success is the share of the gap between the windowed GPT and the full-context GPT that Tore recovers. If the full-context GPT does not beat the windowed one, the setting is again uninformative and must be changed (longer training, a corpus with longer-range structure such as stories with recurring names).
+1. **Fair comparison at three times the budget** (`experiments.py budget`, prepared, to run on Colab). Tore and the full-context GPT at 18,000 steps, two seeds each, plus Tore with the three helpful changes combined (long budget, width 128, 16 slots).
+2. **Language where long context can matter** (`experiments.py language_large`, prepared, to run on Colab). A few million parameters on enwik8 (100 MB of Wikipedia, so no overfitting), sequences of 512 bytes, attention window of 16, blocks of 16 and one lap to keep the run short. The measure of success is the share of the gap between the windowed GPT and the full-context GPT that Tore recovers. If the full-context GPT does not beat the windowed one, the setting is again uninformative and must be changed (longer training, a corpus with longer-range structure such as stories with recurring names).
 2b. **Make the plasma readable** (lower priority for now, by decision of 4 December). Add a readout loss that asks a linear layer to recover the true state from `W`.
 3. **More seeds** for the mixed-length run and for the two controls.
 4. **Harder task:** S5, where the state cannot be obtained by counting.
@@ -65,6 +68,8 @@ All numbers are in [RESULTS.md](RESULTS.md).
 ## Practical notes
 
 - A 6,000-step run takes about half an hour on one CPU core. Run each process with `OMP_NUM_THREADS=1` when several run side by side, otherwise they slow each other down several times over.
+- The Colab notebook keeps `runs/` on Google Drive (folder `tore_runs`) when Drive is connected, so an interrupted session can be resumed.
+- On a T4, a 6,000-step z5 run takes about 11 minutes; the plasma loop, not the GPU, is the bottleneck.
 - This sandbox has two CPU cores and long runs are slow here. Heavier suites go to the Colab notebook, which packs the results into `results.zip`.
 - `python tools/make_results.py` rebuilds `docs/RESULTS.md`, `assets/results.svg` and `index.html` from `runs/`. `python tools/make_diagram.py` rebuilds the architecture diagram.
 - `index.html` is generated from `tools/page_template.html`: edit the template, not the page.

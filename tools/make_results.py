@@ -2,6 +2,7 @@
 
 Copyright (c) 2026 Yann Souetre. MIT License. Run: python tools/make_results.py
 """
+import csv
 import glob
 import json
 import math
@@ -87,14 +88,16 @@ def language_tables(runs):
 
 LEAK_LABELS = {"ref": "Reference (8 slots, 2 laps)", "k16": "16 slots", "laps1": "1 lap", "laps4": "4 laps",
                "nonorm": "No normalisation of the plasma", "gate0": "Gate starts half open",
-               "d128": "Width 128 instead of 64", "long": "Three times the training budget"}
+               "d128": "Width 128 instead of 64", "long": "Three times the training budget",
+               "long_d128_k16": "Three times the budget, width 128 and 16 slots"}
 
 
 def leak_table():
     rows = ["| Change | τ output | Leak per block, in range | Leak per block, beyond | Tokens 49–64 | Tokens 65–96 |",
             "|---|---|---|---|---|---|"]
     pc = lambda v: "n/a" if v is None else f"{100 * v:.1f}%"
-    for r in load_any("leak", "z5"):
+    runs = sorted(load_any("leak", "z5"), key=lambda r: list(LEAK_LABELS).index(r["name"]) if r["name"] in LEAK_LABELS else 99)
+    for r in runs:
         f = os.path.join(ROOT, "runs", "leak", f"z5_tore_{r['name']}_s{r['seed']}_probe.json")
         if not os.path.exists(f):
             continue
@@ -104,6 +107,19 @@ def leak_table():
                     f"{pc(d['leak_per_block_beyond'])} | {r['eval']['64']['quarters'][3]:.2f} | "
                     f"{r['eval']['128']['quarters'][2]:.2f} |")
     return "\n".join(rows) if len(rows) > 2 else None
+
+
+def csv_best(folder):
+    """(variant, steps completed, best validation loss, step of the best) from the training logs."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "runs", folder, "*.csv"))):
+        rows = list(csv.DictReader(open(f)))
+        if not rows or "val_loss" not in rows[0]:
+            continue
+        best = min(rows, key=lambda r: float(r["val_loss"]))
+        variant = os.path.basename(f).split("_", 1)[1].rsplit("_s", 1)[0]
+        out.append((variant, int(rows[-1]["step"]), float(best["val_loss"]), int(best["step"])))
+    return out
 
 
 def probes(folder):
@@ -194,13 +210,32 @@ def main():
         md += ["## What sets the leak? One change at a time", "",
                "Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 6,000 steps unless "
                "stated). The last two columns are accuracies.", "", lt, ""]
-    for folder, title in (("text", "Language, small models"), ("text_large", "Language, larger models")):
-        runs = load_any(folder, "text")
+    budget = load("budget")
+    if budget:
+        md += ["## Three times the training budget (18,000 steps)", "",
+               "Same task and models as the main experiment, trained three times longer.", "",
+               table(budget, [64, 128, 256], 64), ""]
+    interrupted = csv_best("text_large")
+    if interrupted:
+        md += ["## Language, larger models on Shakespeare (interrupted run)", "",
+               "Models of 6.7 M parameters on sequences of 512 characters, attention window of 16. The corpus "
+               "(1 M characters) is far too small for models of this size: validation loss is at its lowest after "
+               "about 600 steps and rises afterwards (overfitting). The run was stopped before the two GPT "
+               "baselines were trained, so it says nothing about a gain. Validation loss in bits per character, "
+               "measured on a small sample during training.", "",
+               "| Model | Steps completed | Best validation loss | Reached at step |", "|---|---|---|---|"]
+        md += [f"| {NAMES[v]} | {n:,} | {b / math.log(2):.3f} | {at:,} |" for v, n, b, at in interrupted] + [""]
+    for folder, prefix, title, what in (
+            ("text", "text", "Language, small models",
+             "Next-character prediction on Shakespeare (about 1 M characters, last 10% held out)."),
+            ("enwik8", "bytes", "Language, larger models on Wikipedia",
+             "Next-byte prediction on enwik8 (100 MB of Wikipedia, last 10% held out).")):
+        runs = load_any(folder, prefix)
         if runs:
             a, b, T0 = language_tables(runs)
             r0 = runs[0]
             md += [f"## {title}", "",
-                   f"Next-character prediction on Shakespeare (about 1 M characters, last 10% held out). "
+                   f"{what} "
                    f"Width {r0['args']['d_model']}, {r0['args']['k_slots']} slots, attention window of "
                    f"{r0['args']['window']} characters for Tore and the windowed models, trained on sequences of "
                    f"{T0} characters for {r0['steps']:,} steps, one seed. "

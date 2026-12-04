@@ -163,6 +163,7 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
       <p>Tore's advantage over chance halves after about 95 tokens. It leaks about 5% per block of 8 tokens inside the training length, then 12% to 19% per block beyond it. The gate is not the cause: it stays mostly closed and steady at every position.</p>
       <p>The plasma works, but we cannot read it yet. A probe recovers the first token of the sequence from the plasma dozens of tokens later, so information does persist. No probe we tried recovers the running sum itself. The design includes a readability loss for exactly this reason; it has not been switched on yet.</p>
       <p>Training on mixed lengths, from 32 to 128 tokens, pushes the curve further out for Tore and does nothing for the GPT. The base leak of about 5% per block remains, and it is what sets the confinement time.</p>
+      <p>What sets that leak is mostly training time. With three times the training budget, the leak inside the training length nearly disappears (0.2% per block) and the confinement time rises from about 90 to about 160 tokens, on one seed. A wider model or more slots help too. The GPT has not yet been given the same budget, so that comparison is still open.</p>
     </div>
     <div class="limits">
       <h3>What this does not show</h3>
@@ -183,7 +184,7 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
       <p>We ran the same four models on Shakespeare, character by character. Tore is slightly ahead of its own ablation, so persistence helps a little, but a windowed GPT that spends the same parameters on two more layers does better. On language there is no gain so far.</p>
     </div>
     <div>
-      <p>That first test could not have shown one: even a GPT that sees the whole text did no better than one that sees only the last few dozen characters, so there was nothing to win from long-range memory. The next test uses larger models, longer texts and a short attention window, where memory can matter.</p>
+      <p>That first test could not have shown one: even a GPT that sees the whole text did no better than one that sees only the last few dozen characters, so there was nothing to win from long-range memory. The next test uses larger models, a much larger corpus (100 MB of Wikipedia) and a short attention window, where memory can matter.</p>
     </div>
   </div>
 </section>

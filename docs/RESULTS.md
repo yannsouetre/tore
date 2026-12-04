@@ -54,6 +54,30 @@ Measured with `probe.py`. Survival is `(accuracy - chance) / (1 - chance)`; a co
 | `long/z5_tore_s2` | 256 tokens | 94.2 tokens | 35.5 tokens | 4.5% | 19.1% | 0.20 | 0.16 |
 | `varlen/z5_tore_s0` | 256 tokens | 103.4 tokens | 61.1 tokens | 5.9% | 9.4% | 0.20 | 0.15 |
 
+## What sets the leak? One change at a time
+
+Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 6,000 steps unless stated). The last two columns are accuracies.
+
+| Change | τ output | Leak per block, in range | Leak per block, beyond | Tokens 49–64 | Tokens 65–96 |
+|---|---|---|---|---|---|
+| Reference (8 slots, 2 laps) | 88.7 tokens | 5.3% | 19.0% | 0.80 | 0.66 |
+| 16 slots | 104 tokens | 3.8% | 10.0% | 0.85 | 0.74 |
+| 1 lap | 92.3 tokens | 5.0% | 13.2% | 0.81 | 0.67 |
+| 4 laps | 95.1 tokens | 4.1% | 15.4% | 0.84 | 0.71 |
+| No normalisation of the plasma | 74.2 tokens | 7.0% | 32.2% | 0.75 | 0.52 |
+| Gate starts half open | 92.7 tokens | 4.5% | 15.7% | 0.83 | 0.70 |
+| Width 128 instead of 64 | 106 tokens | 2.5% | 10.3% | 0.93 | 0.78 |
+| Three times the training budget | 162.2 tokens | 0.2% | 3.5% | 0.99 | 0.97 |
+
+## Language, larger models on Shakespeare (interrupted run)
+
+Models of 6.7 M parameters on sequences of 512 characters, attention window of 16. The corpus (1 M characters) is far too small for models of this size: validation loss is at its lowest after about 600 steps and rises afterwards (overfitting). The run was stopped before the two GPT baselines were trained, so it says nothing about a gain. Validation loss in bits per character, measured on a small sample during training.
+
+| Model | Steps completed | Best validation loss | Reached at step |
+|---|---|---|---|
+| Inertial ablation | 800 | 2.213 | 600 |
+| Tore | 6,000 | 2.208 | 600 |
+
 ## Language, small models
 
 Next-character prediction on Shakespeare (about 1 M characters, last 10% held out). Width 64, 8 slots, attention window of 16 characters for Tore and the windowed models, trained on sequences of 128 characters for 2,000 steps, one seed. Validation loss in bits per character: lower is better.

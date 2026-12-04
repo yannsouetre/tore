@@ -101,6 +101,7 @@ def main():
     stem = os.path.join(a.out, f"{slug}_{a.variant}{'_' + a.name if a.name else ''}_s{a.seed}")
     g = torch.Generator().manual_seed(a.seed)
     t0 = time.time()
+    best = {"val_loss": float("inf"), "step": 0}
     with open(stem + ".csv", "w") as log:
         log.write("step,loss,val_loss,acc_last_quarter,seconds\n")
         for step in range(a.steps):
@@ -114,13 +115,15 @@ def main():
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             if (step + 1) % a.log_every == 0 or step == 0:
-                e = evaluate(model, batch_fn, max(a.T), n_batches=1, device=device)
+                e = evaluate(model, batch_fn, max(a.T), n_batches=2, device=device)
+                if e["loss"] < best["val_loss"]:
+                    best = {"val_loss": e["loss"], "step": step + 1}
                 log.write(f"{step + 1},{out['loss'].item():.4f},{e['loss']},{e['last_quarter']},{time.time() - t0:.0f}\n")
                 log.flush()
 
     res = {"task": a.task, "variant": a.variant, "name": a.name, "seed": a.seed, "params": n_params,
            "steps": a.steps, "train_T": a.T, "seconds": round(time.time() - t0), "device": device,
-           "chance": round(1 / vocab, 4), "args": vars(a), "config": vars(cfg),
+           "chance": round(1 / vocab, 4), "best_during_training": best, "args": vars(a), "config": vars(cfg),
            "eval": {str(T): evaluate(model, batch_fn, T, device=device) for T in a.eval_T}}
     with open(stem + ".json", "w") as f:
         json.dump(res, f, indent=1)

@@ -4,7 +4,8 @@ Copyright (c) 2026 Yann Souetre. MIT License.
 
 zN          : running sum modulo N (cyclic group, easy).
 s5          : composition of permutations of S5 (120 elements, non-abelian, hard).
-text:<path> : character-level language modelling on a plain text file.
+text:<path>  : character-level language modelling on a plain text file.
+bytes:<path> : byte-level language modelling on any file (for large corpora such as enwik8).
 
 In the first two tasks the input x_t is drawn at random and the target y_t is the
 running product g_t o ... o g_1. Targets are never fed back as inputs, so the
@@ -43,12 +44,16 @@ def cyclic_batch(m: int, bsz: int, T: int, device="cpu", generator=None, split=N
 class TextTask:
     """Next-character prediction on a text file. First 90% for training, last 10% for validation."""
 
-    def __init__(self, path: str):
-        text = open(path, encoding="utf-8").read()
-        chars = sorted(set(text))
-        self.vocab = len(chars)
-        stoi = {c: i for i, c in enumerate(chars)}
-        data = torch.tensor([stoi[c] for c in text], dtype=torch.long)
+    def __init__(self, path: str, as_bytes: bool = False):
+        if as_bytes:
+            data = torch.frombuffer(bytearray(open(path, "rb").read()), dtype=torch.uint8).long()
+            self.vocab = 256
+        else:
+            text = open(path, encoding="utf-8").read()
+            chars = sorted(set(text))
+            self.vocab = len(chars)
+            stoi = {c: i for i, c in enumerate(chars)}
+            data = torch.tensor([stoi[c] for c in text], dtype=torch.long)
         n = int(0.9 * len(data))
         self.splits = {"train": data[:n], "val": data[n:]}
 
@@ -69,5 +74,8 @@ def make_task(name: str):
         return m, lambda bsz, T, device="cpu", generator=None, split=None: cyclic_batch(m, bsz, T, device, generator)
     if name.startswith("text:"):
         task = TextTask(name[5:])
+        return task.vocab, task.batch
+    if name.startswith("bytes:"):
+        task = TextTask(name[6:], as_bytes=True)
         return task.vocab, task.batch
     raise ValueError(name)

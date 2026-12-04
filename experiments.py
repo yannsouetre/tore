@@ -13,18 +13,24 @@ import shlex
 import subprocess
 import sys
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 TEXT = "data/tinyshakespeare.txt"
 TEXT_URL = "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
+ENWIK8 = "data/enwik8"
+ENWIK8_URL = "http://mattmahoney.net/dc/enwik8.zip"
 VARIANTS = ["tore", "inertial", "gpt_windowed", "gpt_full"]
 
 Z5 = "--task z5 --variant tore --seed 1 --steps 6000 --save --out runs/leak"
 LANG_S = f"--task text:{TEXT} --T 128 --eval_T 128 256 512 --bsz 32 --steps 2000 --window 16 --out runs/text"
-# Long sequences and a short attention window, so that anything older than about 100 characters
-# can only reach the output through the plasma (or through full attention, for gpt_full).
-LANG_L = (f"--task text:{TEXT} --T 512 --eval_T 512 1024 --bsz 32 --steps 6000 --lr 6e-4 --d_model 256 "
-          f"--n_low 3 --n_high 3 --k_slots 16 --window 16 --out runs/text_large")
+# Long sequences and a short attention window, so that anything older than about 100 bytes can only
+# reach the output through the plasma (or through full attention, for gpt_full). The corpus is
+# enwik8 (100 MB of Wikipedia): large enough that these models do not overfit, unlike Shakespeare.
+# Blocks of 16 and a single lap keep the plasma loop four times shorter (laps hardly matter, see RESULTS).
+LANG_L = (f"--task bytes:{ENWIK8} --T 512 --eval_T 512 1024 --bsz 32 --steps 4000 --lr 6e-4 --d_model 256 "
+          f"--n_low 3 --n_high 3 --k_slots 16 --block 16 --n_laps 1 --window 16 --out runs/enwik8")
+BUDGET = "--task z5 --steps 18000 --out runs/budget"
 
 SUITES = {
     # One change at a time against the reference Tore: what sets the leak per block?
@@ -38,8 +44,12 @@ SUITES = {
              (f"{Z5} --name long --steps 18000", True)],
     # Does persistence help on language? Small models, character level.
     "language": [(f"{LANG_S} --variant {v}", False) for v in VARIANTS],
-    # Same question with a few million parameters, in a setting where long context can matter (GPU).
+    # Same question with a few million parameters on a large corpus, where long context can matter (GPU).
     "language_large": [(f"{LANG_L} --variant {v}", False) for v in VARIANTS],
+    # Is the gain still there when both models get three times the training budget?
+    "budget": [(f"{BUDGET} --variant tore --seed {s} --save", True) for s in (1, 2)]
+              + [(f"{BUDGET} --variant gpt_full --seed {s}", False) for s in (1, 2)]
+              + [(f"{Z5} --name long_d128_k16 --steps 18000 --d_model 128 --k_slots 16", True)],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -75,9 +85,13 @@ def main():
     ap.add_argument("--device", default="auto")
     ap.add_argument("--jobs", type=int, default=1, help="runs in parallel")
     a = ap.parse_args()
-    if any(s.startswith("language") for s in a.suites) and not os.path.exists(TEXT):
-        os.makedirs(os.path.dirname(TEXT), exist_ok=True)
+    os.makedirs("data", exist_ok=True)
+    if "language" in a.suites and not os.path.exists(TEXT):
         urllib.request.urlretrieve(TEXT_URL, TEXT)
+    if "language_large" in a.suites and not os.path.exists(ENWIK8):
+        urllib.request.urlretrieve(ENWIK8_URL, ENWIK8 + ".zip")
+        with zipfile.ZipFile(ENWIK8 + ".zip") as z:
+            z.extract("enwik8", "data")
     env = dict(os.environ)
     if a.jobs > 1:
         env.update(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")   # otherwise CPU runs fight for the cores
