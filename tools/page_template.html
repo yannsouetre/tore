@@ -63,9 +63,9 @@ pre{background:var(--ink);color:#E8ECF3;padding:16px 18px;border-radius:4px;over
 footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--display);font-size:15px;color:var(--steel)}
 .shot{animation:shot 4s linear infinite;opacity:.12}
 @keyframes shot{0%{opacity:.12}3%{opacity:1}14%{opacity:.12}100%{opacity:.12}}
-.spin{transform-origin:100px 62px;animation:spin 4s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.shot{animation:none;opacity:.5}.spin{animation:none}html{scroll-behavior:auto}}
+.orb{offset-path:path("M38 62a62 30 0 1 1 124 0a62 30 0 1 1 -124 0");offset-rotate:0deg;offset-distance:var(--o);animation:orbit 4s linear infinite;animation-delay:var(--d)}
+@keyframes orbit{from{offset-distance:0%}to{offset-distance:100%}}
+@media (prefers-reduced-motion:reduce){.shot{animation:none;opacity:.5}.orb{animation:none}html{scroll-behavior:auto}}
 @media (max-width:820px){body{font-size:18px}.hero,.split{grid-template-columns:1fr;gap:32px}.hero{padding-top:20px}header.top nav a{margin-left:12px}}
 </style>
 </head>
@@ -95,12 +95,12 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
     <div class="reactor">
       <svg viewBox="0 0 200 124">
         <ellipse cx="100" cy="62" rx="62" ry="30" fill="none" stroke="#F3DDEC" stroke-width="12"/>
-        <g class="spin"><path d="M38 62a62 30 0 0 1 62-30" fill="none" stroke="#B03A8C" stroke-width="12" stroke-linecap="round"/></g>
+        <circle class="orb" r="8" fill="#B03A8C" style="--o:0%;--d:0s"/><circle class="orb" r="8" fill="#B03A8C" style="--o:33.3%;--d:-1.333s"/><circle class="orb" r="8" fill="#B03A8C" style="--o:66.6%;--d:-2.667s"/>
         <line x1="14" y1="108" x2="186" y2="108" stroke="#C9D1DC"/>
         <g fill="#101A33" id="tok2"></g>
       </svg>
       <h2>Tokamak: Tore</h2>
-      <p>The plasma keeps turning while tokens come out.</p>
+      <p>The plasma keeps circulating while tokens come out.</p>
     </div>
   </div>
 </div>
@@ -172,6 +172,18 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
         <li>Few seeds, untuned baselines, fixed training budget.</li>
         <li>Related architectures already exist. What is new here, if anything, is the assembly.</li>
       </ul>
+    </div>
+  </div>
+</section>
+
+<section id="language">
+  <h2>And on language? Not yet</h2>
+  <div class="split">
+    <div>
+      <p>We ran the same four models on Shakespeare, character by character. Tore is slightly ahead of its own ablation, so persistence helps a little, but a windowed GPT that spends the same parameters on two more layers does better. On language there is no gain so far.</p>
+    </div>
+    <div>
+      <p>That first test could not have shown one: even a GPT that sees the whole text did no better than one that sees only the last few dozen characters, so there was nothing to win from long-range memory. The next test uses larger models, longer texts and a short attention window, where memory can matter.</p>
     </div>
   </div>
 </section>

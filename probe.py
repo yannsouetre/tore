@@ -69,7 +69,7 @@ def main():
     args = SimpleNamespace(**meta["args"])
     vocab, batch_fn = make_task(args.task)
     model = Tore(build(args, vocab)).eval()
-    model.load_state_dict(torch.load(a.stem + ".pt"))
+    model.load_state_dict(torch.load(a.stem + ".pt", map_location="cpu"))
     B = model.cfg.block
     nb = a.T // B
     nb_train = max(meta["train_T"]) // B

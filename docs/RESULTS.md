@@ -54,6 +54,28 @@ Measured with `probe.py`. Survival is `(accuracy - chance) / (1 - chance)`; a co
 | `long/z5_tore_s2` | 256 tokens | 94.2 tokens | 35.5 tokens | 4.5% | 19.1% | 0.20 | 0.16 |
 | `varlen/z5_tore_s0` | 256 tokens | 103.4 tokens | 61.1 tokens | 5.9% | 9.4% | 0.20 | 0.15 |
 
+## Language, small models
+
+Next-character prediction on Shakespeare (about 1 M characters, last 10% held out). Width 64, 8 slots, attention window of 16 characters for Tore and the windowed models, trained on sequences of 128 characters for 2,000 steps, one seed. Validation loss in bits per character: lower is better.
+
+By test length:
+
+| Model | Parameters | 128 characters | 256 characters | 512 characters |
+|---|---|---|---|---|
+| Tore | 312 k | 2.387 | 2.357 | 2.329 |
+| GPT, full context | 303 k | 2.369 | 3.058 | 4.075 |
+| Inertial ablation | 312 k | 2.407 | 2.379 | 2.347 |
+| GPT, windowed | 303 k | 2.354 | 2.323 | 2.291 |
+
+By quarter of the sequence, at the training length (128 characters):
+
+| Model | Q1 | Q2 | Q3 | Q4 |
+|---|---|---|---|---|
+| Tore | 2.487 | 2.341 | 2.346 | 2.374 |
+| GPT, full context | 2.477 | 2.328 | 2.322 | 2.349 |
+| Inertial ablation | 2.501 | 2.371 | 2.361 | 2.396 |
+| GPT, windowed | 2.458 | 2.309 | 2.307 | 2.340 |
+
 ## First run: 2,000 steps, one seed (4 December 2026)
 
 | Model | Seeds | Test length | Q1 | Q2 | Q3 | Q4 |

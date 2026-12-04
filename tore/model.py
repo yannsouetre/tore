@@ -33,6 +33,8 @@ class ToreConfig:
     lambda_j: float = 0.0     # weight of the J readability loss (0 = off)
     use_plasma: bool = True   # False = GPT baseline
     reset_plasma: bool = False  # True = "inertial" ablation (W restarts from w0 every block)
+    out_norm: bool = True     # LayerNorm on the plasma after the gate
+    gate_bias: float = -1.0   # initial bias of the confinement gate (negative = retention)
 
 
 def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
@@ -147,8 +149,8 @@ class PlasmaCore(nn.Module):
         self.ln3 = nn.LayerNorm(d)
         self.mlp = MLP(d)
         self.gate = nn.Linear(2 * d, d)             # confinement
-        self.ln_out = nn.LayerNorm(d)
-        nn.init.constant_(self.gate.bias, -1.0)     # bias towards retention
+        self.ln_out = nn.LayerNorm(d) if cfg.out_norm else nn.Identity()
+        nn.init.constant_(self.gate.bias, cfg.gate_bias)
 
     def forward(self, W, tokens):
         tokens = self.ln_tok(tokens)

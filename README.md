@@ -72,12 +72,31 @@ That last point is the reason the design includes a readability loss (the "J-len
 
 Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
 
+## A first look at language: no gain yet
+
+We ran the four models on Shakespeare, character by character (tiny models, 2,000 steps, one seed). Validation loss in bits per character, lower is better:
+
+| Model | At the training length (128 characters) | At twice that length |
+|---|---|---|
+| GPT, windowed (two more layers, no plasma) | 2.35 | 2.32 |
+| GPT, full context | 2.37 | 3.06 |
+| Tore | 2.39 | 2.36 |
+| Inertial ablation | 2.41 | 2.38 |
+
+- **Persistence helps a little**: Tore is slightly ahead of its own ablation at every length. With one seed this is within what noise could produce.
+- **It is not a gain**: a windowed GPT that spends the same parameters on two more layers does better than Tore.
+- **This test could not have shown a gain.** The full-context GPT is no better than the windowed one at the training length, so in this setting there was nothing to win from long-range memory in the first place.
+- **Tore stays stable on longer texts**, like the windowed GPT, where the full-context GPT breaks down beyond its training length.
+
+The next test is built so that long-range context matters: larger models, sequences of 512 characters and a short attention window. It needs a GPU; see below.
+
 ## What the results do not show
 
 - The task is easy and the models are tiny. Nothing here says how Tore behaves on language.
 - Three seeds, so the spread is only indicative.
 - The GPT baselines were not tuned, and they are matched in parameters, not in compute.
 - Runs were stopped at a fixed number of steps, not at convergence.
+- On language there is no gain so far.
 - The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
 - Related architectures already exist: recurrent and looped transformers, persistent latent memories. They are listed in [`docs/SPEC.md`](docs/SPEC.md#8-related-work-2026). What is new here, if anything, is the assembly: a readable plasma as a training objective, and confinement time as a metric.
 
@@ -92,7 +111,17 @@ python tools/make_results.py                                 # rebuilds the tabl
 ```
 
 Variants: `tore`, `inertial` (plasma reset at every block), `gpt_windowed`, `gpt_full`.
-Tasks: `z5` (or `zN`, running sum modulo N) and `s5` (composition of permutations).
+Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations) and `text:<file>` (next-character prediction).
+
+### Larger experiments on a free GPU
+
+[`notebooks/tore_colab.ipynb`](notebooks/tore_colab.ipynb) runs the heavier suites on a free Google Colab GPU and packs the results into one file. The suites are defined in [`experiments.py`](experiments.py):
+
+```bash
+python experiments.py language                       # the small language test above (CPU)
+python experiments.py leak --device cuda --jobs 2    # what sets the leak of the plasma?
+python experiments.py language_large --device cuda   # language where long context can matter
+```
 
 ## Repository layout
 
@@ -102,6 +131,8 @@ Tasks: `z5` (or `zN`, running sum modulo N) and `s5` (composition of permutation
 | `tore/tasks.py` | The state-tracking tasks |
 | `train.py` | Training, and evaluation by position and by length |
 | `probe.py` | Confinement time and plasma probes |
+| `experiments.py` | Named suites of experiments, resumable |
+| `notebooks/tore_colab.ipynb` | The same suites on a free Colab GPU |
 | `test_smoke.py` | Smoke tests |
 | `tools/` | Scripts that build the diagram, the figure, the results file and the page |
 | `runs/` | Raw results of every run |

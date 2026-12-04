@@ -11,6 +11,8 @@ Done:
 - Training with evaluation by position and by length (`train.py`), confinement probes (`probe.py`), smoke tests.
 - Main experiment on `z5`: three seeds for `tore` and `gpt_full`, one long run for each of the two controls.
 - A run on mixed training lengths, one seed.
+- A first language test on small models (Shakespeare, character level), one seed.
+- A resumable experiment runner (`experiments.py`) and a Colab notebook for the heavier suites.
 - Confinement time measured on three Tore models.
 - README, presentation page, diagram, results file, licenses (MIT for code, CC BY 4.0 for text and figures).
 
@@ -25,6 +27,8 @@ All numbers are in [RESULTS.md](RESULTS.md).
 5. **The gate is not the cause.** It stays mostly closed (about 0.15 to 0.17) and steady at every position.
 6. **The plasma is opaque.** The first token of the sequence can be read back from the plasma with a linear probe for dozens of tokens. The running sum cannot be read by any probe we tried (linear, or a small MLP on one seed), even where the model's answer is right. We do not know the code the model uses.
 
+7. **On language there is no gain so far.** On character-level Shakespeare with tiny models, Tore is slightly ahead of its inertial ablation but behind a windowed GPT with two more layers. The test was uninformative about the plasma: full context did not beat a short window there, so there was no long-range benefit to capture. Local-attention models, Tore included, stay stable at four times the training length, where the full-context GPT breaks down.
+
 ## What we do not know
 
 - Whether any of this holds on a harder task, on language, or at a useful scale.
@@ -34,8 +38,9 @@ All numbers are in [RESULTS.md](RESULTS.md).
 
 ## Next steps, in order
 
-1. **Attack the base leak.** One change at a time against the current model: three times the training budget, 16 slots instead of 8, 1 and 4 laps instead of 2, no output normalisation. Measure the leak per block each time.
-2. **Make the plasma readable.** Add a readout loss that asks a linear layer to recover the true state from `W`. Hypothesis: a readable code is also a more stable one. This is the version of the J loss that fits state-tracking tasks.
+1. **Attack the base leak** (`experiments.py leak`, prepared, to run on Colab). One change at a time against the reference model: three times the training budget, 16 slots, 1 and 4 laps, no output normalisation, gate half open, width 128. Measure the leak per block each time.
+2. **Language where long context can matter** (`experiments.py language_large`, prepared, to run on Colab). A few million parameters, sequences of 512 characters, attention window of 16. The measure of success is the share of the gap between the windowed GPT and the full-context GPT that Tore recovers. If the full-context GPT does not beat the windowed one, the setting is again uninformative and must be changed (longer training, a corpus with longer-range structure such as stories with recurring names).
+2b. **Make the plasma readable** (lower priority for now, by decision of 4 December). Add a readout loss that asks a linear layer to recover the true state from `W`.
 3. **More seeds** for the mixed-length run and for the two controls.
 4. **Harder task:** S5, where the state cannot be obtained by counting.
 5. **Exact matching in compute** (FLOPs) and a tuned GPT baseline.
@@ -60,5 +65,6 @@ All numbers are in [RESULTS.md](RESULTS.md).
 ## Practical notes
 
 - A 6,000-step run takes about half an hour on one CPU core. Run each process with `OMP_NUM_THREADS=1` when several run side by side, otherwise they slow each other down several times over.
+- This sandbox has two CPU cores and long runs are slow here. Heavier suites go to the Colab notebook, which packs the results into `results.zip`.
 - `python tools/make_results.py` rebuilds `docs/RESULTS.md`, `assets/results.svg` and `index.html` from `runs/`. `python tools/make_diagram.py` rebuilds the architecture diagram.
 - `index.html` is generated from `tools/page_template.html`: edit the template, not the page.

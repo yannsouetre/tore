@@ -4,6 +4,7 @@ Copyright (c) 2026 Yann Souetre. MIT License. Run: python tools/make_results.py
 """
 import glob
 import json
+import math
 import os
 import statistics as st
 
@@ -60,6 +61,49 @@ def curves(runs, T):
         if seeds:
             res[v] = {"seeds": seeds, "mean": [round(st.mean(c), 4) for c in zip(*seeds)]}
     return res
+
+
+def load_any(folder, prefix):
+    files = sorted(glob.glob(os.path.join(ROOT, "runs", folder, prefix + "_*.json")))
+    return [json.load(open(f)) for f in files if not f.endswith("_probe.json")]
+
+
+def language_tables(runs):
+    """Validation loss in bits per character, by test length and by quarter of the sequence."""
+    lengths = sorted({int(T) for r in runs for T in r["eval"]})
+    T0 = str(max(runs[0]["train_T"]))
+    a = ["| Model | Parameters | " + " | ".join(f"{T} characters" for T in lengths) + " |",
+         "|---|---|" + "---|" * len(lengths)]
+    b = ["| Model | Q1 | Q2 | Q3 | Q4 |", "|---|---|---|---|---|"]
+    bits = lambda v: f"{v / math.log(2):.3f}"
+    for v in ORDER:
+        for r in runs:
+            if r["variant"] == v:
+                a.append(f"| {NAMES[v]} | {r['params'] / 1e3:.0f} k | "
+                         + " | ".join(bits(r["eval"][str(T)]["loss"]) for T in lengths) + " |")
+                b.append(f"| {NAMES[v]} | " + " | ".join(bits(x) for x in r["eval"][T0]["loss_quarters"]) + " |")
+    return "\n".join(a), "\n".join(b), T0
+
+
+LEAK_LABELS = {"ref": "Reference (8 slots, 2 laps)", "k16": "16 slots", "laps1": "1 lap", "laps4": "4 laps",
+               "nonorm": "No normalisation of the plasma", "gate0": "Gate starts half open",
+               "d128": "Width 128 instead of 64", "long": "Three times the training budget"}
+
+
+def leak_table():
+    rows = ["| Change | τ output | Leak per block, in range | Leak per block, beyond | Tokens 49–64 | Tokens 65–96 |",
+            "|---|---|---|---|---|---|"]
+    pc = lambda v: "n/a" if v is None else f"{100 * v:.1f}%"
+    for r in load_any("leak", "z5"):
+        f = os.path.join(ROOT, "runs", "leak", f"z5_tore_{r['name']}_s{r['seed']}_probe.json")
+        if not os.path.exists(f):
+            continue
+        d = json.load(open(f))
+        tau = "not reached" if d["tau_output_tokens"] is None else f"{d['tau_output_tokens']:g} tokens"
+        rows.append(f"| {LEAK_LABELS.get(r['name'], r['name'])} | {tau} | {pc(d['leak_per_block_in_training_range'])} | "
+                    f"{pc(d['leak_per_block_beyond'])} | {r['eval']['64']['quarters'][3]:.2f} | "
+                    f"{r['eval']['128']['quarters'][2]:.2f} |")
+    return "\n".join(rows) if len(rows) > 2 else None
 
 
 def probes(folder):
@@ -145,6 +189,24 @@ def main():
                       f"{fmt(d['tau_fact_tokens'], ' tokens')} | {pc(d['leak_per_block_in_training_range'])} | "
                       f"{pc(d['leak_per_block_beyond'])} | {d['state_probe_mean']:.2f} | {st.mean(d['gate'][1:]):.2f} |")
         md.append("")
+    lt = leak_table()
+    if lt:
+        md += ["## What sets the leak? One change at a time", "",
+               "Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 6,000 steps unless "
+               "stated). The last two columns are accuracies.", "", lt, ""]
+    for folder, title in (("text", "Language, small models"), ("text_large", "Language, larger models")):
+        runs = load_any(folder, "text")
+        if runs:
+            a, b, T0 = language_tables(runs)
+            r0 = runs[0]
+            md += [f"## {title}", "",
+                   f"Next-character prediction on Shakespeare (about 1 M characters, last 10% held out). "
+                   f"Width {r0['args']['d_model']}, {r0['args']['k_slots']} slots, attention window of "
+                   f"{r0['args']['window']} characters for Tore and the windowed models, trained on sequences of "
+                   f"{T0} characters for {r0['steps']:,} steps, one seed. "
+                   "Validation loss in bits per character: lower is better.", "",
+                   "By test length:", "", a, "",
+                   f"By quarter of the sequence, at the training length ({T0} characters):", "", b, ""]
     if short:
         md += ["## First run: 2,000 steps, one seed (4 December 2026)", "", table(short, [64, 128, 256], 64), ""]
     md += ["## What these results do not show", "",
