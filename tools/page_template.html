@@ -20,7 +20,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--plasma);outline-of
 .prose{max-width:66ch}
 header.top{padding:22px 0;display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-family:var(--display);font-size:15px}
 header.top .name{font-weight:800;font-stretch:125%;font-size:20px;letter-spacing:.01em}
-header.top nav a{margin-left:20px}
+header.top nav{display:flex;flex-wrap:wrap;justify-content:flex-end}header.top nav a{margin-left:20px;white-space:nowrap}
 .hero{padding:44px 0 56px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
 h1{font-family:var(--display);font-weight:800;font-stretch:118%;font-size:clamp(38px,5.4vw,66px);line-height:1.02;letter-spacing:-.015em;margin:0 0 22px}
 .lede{font-size:22px;line-height:1.5;margin:0 0 14px;max-width:34em}
@@ -159,7 +159,10 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
     <div>
       <h3 style="margin-top:0">What the comparison controls for</h3>
       <p>The GPT sees the whole context and has about as many parameters as Tore. A second control, the inertial ablation, is Tore with its plasma reset at every block: it has every extra parameter but no persistence, and it stays at chance as soon as the information leaves its attention window. Persistence is what makes the difference.</p>
-      <!--FINDINGS-->
+      <h3>What we learned about confinement</h3>
+      <p>Tore's advantage over chance halves after about 95 tokens. It leaks about 5% per block of 8 tokens inside the training length, then 12% to 19% per block beyond it. The gate is not the cause: it stays mostly closed and steady at every position.</p>
+      <p>The plasma works, but we cannot read it yet. A probe recovers the first token of the sequence from the plasma dozens of tokens later, so information does persist. No probe we tried recovers the running sum itself. The design includes a readability loss for exactly this reason; it has not been switched on yet.</p>
+      <p>Training on mixed lengths, from 32 to 128 tokens, pushes the curve further out for Tore and does nothing for the GPT. The base leak of about 5% per block remains, and it is what sets the confinement time.</p>
     </div>
     <div class="limits">
       <h3>What this does not show</h3>
@@ -217,7 +220,7 @@ if (q.tore && q.gpt_full) {
 }
 
 // chart
-const svg = document.getElementById("plot"), W = 760, H = 360, m = {l: 44, r: 150, t: 22, b: 40};
+const svg = document.getElementById("plot"), W = 760, H = 360, m = {l: 44, r: 70, t: 22, b: 40};
 const nb = D.T / D.block, xs = i => m.l + (i + 0.5) / nb * (W - m.l - m.r), ys = v => m.t + (1 - v) * (H - m.t - m.b);
 const xt = t => m.l + t / D.T * (W - m.l - m.r);
 for (const v of [0, .2, .4, .6, .8, 1]) {

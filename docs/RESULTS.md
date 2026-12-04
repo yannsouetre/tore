@@ -19,6 +19,19 @@ Task: running sum modulo 5 (`z5`). Chance is 0.20. Models of about 300 k paramet
 
 The figure uses the seeds that recorded per-block accuracy; thin lines are individual seeds.
 
+## Training on variable lengths (32 to 128 tokens), one seed
+
+| Model | Seeds | Test length | Q1 | Q2 | Q3 | Q4 |
+|---|---|---|---|---|---|---|
+| Tore | 1 | 64 | 0.98 | 0.94 | 0.85 | 0.77 |
+| Tore | 1 | 128 | 0.96 | 0.82 | 0.67 | 0.57 |
+| Tore | 1 | 256 | 0.89 | 0.65 | 0.47 | 0.30 |
+| Tore | 1 | 512 | 0.74 | 0.37 | 0.23 | 0.20 |
+| GPT, full context | 1 | 64 | 0.98 | 1.00 | 0.70 | 0.24 |
+| GPT, full context | 1 | 128 | 0.99 | 0.48 | 0.20 | 0.20 |
+| GPT, full context | 1 | 256 | 0.73 | 0.20 | 0.20 | 0.20 |
+| GPT, full context | 1 | 512 | 0.46 | 0.20 | 0.20 | 0.20 |
+
 ## Confinement time
 
 Measured with `probe.py`. Survival is `(accuracy - chance) / (1 - chance)`; a confinement time τ is the number of tokens after which survival falls below 0.5.
@@ -33,6 +46,7 @@ Measured with `probe.py`. Survival is `(accuracy - chance) / (1 - chance)`; a co
 |---|---|---|---|---|---|---|---|
 | `long/z5_tore_s1` | 256 tokens | 96.2 tokens | 72.1 tokens | 4.8% | 12.3% | 0.20 | 0.17 |
 | `long/z5_tore_s2` | 256 tokens | 94.2 tokens | 35.5 tokens | 4.5% | 19.1% | 0.20 | 0.16 |
+| `varlen/z5_tore_s0` | 256 tokens | 103.4 tokens | 61.1 tokens | 5.9% | 9.4% | 0.20 | 0.15 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 

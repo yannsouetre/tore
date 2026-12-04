@@ -95,7 +95,9 @@ Training on short sequences, testing on long ones (beyond the reach of local att
 **Metrics.**
 
 - Accuracy as a function of position and of sequence length.
-- Confinement time τ: the number of tokens after which survival, `(accuracy - chance) / (1 - chance)`, falls below 0.5. Measured on the model's output and on a linear probe that decodes the true state from `W`.
+- Confinement time τ: the number of tokens after which survival, `(accuracy - chance) / (1 - chance)`, falls below 0.5. Two versions: τ output, on the model's own answers, and τ fact, on a linear probe that reads the first token of the sequence back from `W`.
+- Leak per block: the share of output survival lost per block of tokens.
+- State probe: a linear probe that tries to read the true state from `W`. In the first models it stays at chance: the plasma works but is opaque (see RESULTS.md).
 - Readability: accuracy of the J probe on future tokens, with and without `lambda_j`.
 
 **Refutation criteria.**

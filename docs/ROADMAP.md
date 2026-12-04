@@ -1,0 +1,64 @@
+# Roadmap and working notes
+
+Copyright (c) 2026 Yann Souetre. CC BY 4.0. Read this file and [SPEC.md](SPEC.md) before resuming work.
+
+## Where things stand (4 December 2026)
+
+Done:
+
+- Model v0 with rotary positions, four variants matched in parameters (`tore/model.py`).
+- Tasks: running sum modulo N and composition of permutations of S5 (`tore/tasks.py`).
+- Training with evaluation by position and by length (`train.py`), confinement probes (`probe.py`), smoke tests.
+- Main experiment on `z5`: three seeds for `tore` and `gpt_full`, one long run for each of the two controls.
+- A run on mixed training lengths, one seed.
+- Confinement time measured on three Tore models.
+- README, presentation page, diagram, results file, licenses (MIT for code, CC BY 4.0 for text and figures).
+
+All numbers are in [RESULTS.md](RESULTS.md).
+
+## What we know
+
+1. **The plasma is used.** Tore beats chance where the inertial ablation and the windowed GPT cannot.
+2. **Tore holds the state further than a full-context GPT of comparable size** on this task, including beyond the training length.
+3. **Confinement time is about 95 to 105 tokens.** It is set by a base leak of roughly 5% of the remaining advantage per block of 8 tokens. A 5% loss per block halves the advantage in about 13 blocks, which is the τ we measure.
+4. **Beyond the training length the leak is two to four times faster.** Training on mixed lengths (32 to 128 tokens) removes part of that extra leak, not the base leak.
+5. **The gate is not the cause.** It stays mostly closed (about 0.15 to 0.17) and steady at every position.
+6. **The plasma is opaque.** The first token of the sequence can be read back from the plasma with a linear probe for dozens of tokens. The running sum cannot be read by any probe we tried (linear, or a small MLP on one seed), even where the model's answer is right. We do not know the code the model uses.
+
+## What we do not know
+
+- Whether any of this holds on a harder task, on language, or at a useful scale.
+- How much the spread between seeds matters (three seeds at most).
+- Whether the comparison survives exact matching in compute and a tuned GPT baseline.
+- What sets the base leak: training budget, number of slots, number of laps, the normalisation, or the code itself.
+
+## Next steps, in order
+
+1. **Attack the base leak.** One change at a time against the current model: three times the training budget, 16 slots instead of 8, 1 and 4 laps instead of 2, no output normalisation. Measure the leak per block each time.
+2. **Make the plasma readable.** Add a readout loss that asks a linear layer to recover the true state from `W`. Hypothesis: a readable code is also a more stable one. This is the version of the J loss that fits state-tracking tasks.
+3. **More seeds** for the mixed-length run and for the two controls.
+4. **Harder task:** S5, where the state cannot be obtained by counting.
+5. **Exact matching in compute** (FLOPs) and a tuned GPT baseline.
+6. **Long addition without scratchpad**, to test the original J loss on predictable tokens.
+7. **Colab notebook** for the 10 M parameter protocol of the specification.
+8. **Divertor and long-term memory.** Not started.
+9. **Find the code.** Understand how the plasma stores the sum (interpretability work).
+
+## Decisions pending
+
+- When to make the repository public, and whether to enable GitHub Pages for `index.html`.
+- Whether to archive a release on Zenodo for a citable DOI.
+
+## Working rules
+
+- Header "Copyright (c) 2026 Yann Souetre" in every file. Code under MIT, text and figures under CC BY 4.0.
+- Everything in the repository is in English.
+- Update this file at the end of every session.
+- Do not oversell: say what is not tested and what already exists elsewhere.
+- Nothing is made public without explicit agreement.
+
+## Practical notes
+
+- A 6,000-step run takes about half an hour on one CPU core. Run each process with `OMP_NUM_THREADS=1` when several run side by side, otherwise they slow each other down several times over.
+- `python tools/make_results.py` rebuilds `docs/RESULTS.md`, `assets/results.svg` and `index.html` from `runs/`. `python tools/make_diagram.py` rebuilds the architecture diagram.
+- `index.html` is generated from `tools/page_template.html`: edit the template, not the page.

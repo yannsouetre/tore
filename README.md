@@ -57,14 +57,14 @@ What this shows:
 - **The plasma is used, and persistence is what matters.** Tore with its plasma reset at every block (the "inertial" ablation) has every extra parameter but no persistence. It stays at chance as soon as the information leaves its attention window.
 - **Tore holds the state further than a GPT of comparable size that sees the whole context**, including some distance beyond the training length.
 
-<!--VARLEN-->
+- **Training on mixed lengths helps Tore further and does not help the GPT** (one seed each, sequences of 32 to 128 tokens, same training budget). Tore then scores 0.57 on tokens 97 to 128 and 0.47 on tokens 129 to 192, where it scored 0.44 and 0.26 before. It is close to chance beyond about 300 tokens.
 
 ## What we learned about confinement
 
 We measured a confinement time τ: the number of tokens after which the model's advantage over chance has halved.
 
-- **τ is about 95 tokens** when training on 64 tokens (94 and 96 on the two seeds measured).
-- **The plasma leaks slowly inside the training length and faster beyond it**: about 5% of the remaining advantage is lost per block of 8 tokens up to 64 tokens, then 12% to 19% per block after that. Part of the leak is ordinary error accumulation, part is the model drifting into states it never saw in training.
+- **τ is about 95 tokens** when training on 64 tokens (94 and 96 on the two seeds measured), and 103 with mixed training lengths.
+- **The plasma leaks slowly inside the training length and faster beyond it**: about 5% of the remaining advantage is lost per block of 8 tokens up to 64 tokens, then 12% to 19% per block after that. Training on mixed lengths removes part of that extra leak. The base leak of about 5% per block remains, and it is what sets τ: at that rate the advantage halves in about 13 blocks.
 - **The gate is not the culprit.** It stays mostly closed (opening around 0.17) and steady at every position.
 - **The plasma works, but we cannot read it.** A linear probe recovers the very first token of the sequence from the plasma dozens of tokens later, so information does persist. But no probe we tried, linear or a small MLP, recovers the running sum itself, even at positions out of attention's reach where the model's own answer is still about 90% right. The state is in there in a code we do not understand yet.
 
