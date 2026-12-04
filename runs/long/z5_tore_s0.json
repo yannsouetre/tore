@@ -1,0 +1,54 @@
+{
+ "task": "z5",
+ "variant": "tore",
+ "seed": 0,
+ "params": 308544,
+ "steps": 6000,
+ "train_T": 64,
+ "secondes": 1625,
+ "hasard": 0.2,
+ "config": {
+  "vocab_size": 5,
+  "d_model": 64,
+  "n_head": 4,
+  "n_low": 2,
+  "n_high": 2,
+  "k_slots": 8,
+  "n_laps": 2,
+  "block": 8,
+  "window": 8,
+  "horizon": 16,
+  "lambda_j": 0.0,
+  "use_plasma": true,
+  "reset_plasma": false
+ },
+ "eval": {
+  "64": {
+   "quarts": [
+    0.9768,
+    0.9451,
+    0.8601,
+    0.7854
+   ],
+   "fin": 0.7854
+  },
+  "128": {
+   "quarts": [
+    0.9661,
+    0.8279,
+    0.6545,
+    0.4037
+   ],
+   "fin": 0.4037
+  },
+  "256": {
+   "quarts": [
+    0.8887,
+    0.5223,
+    0.2252,
+    0.1964
+   ],
+   "fin": 0.1964
+  }
+ }
+}
