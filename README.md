@@ -42,7 +42,7 @@ The equations, the reasons behind each choice and the known limits are in [`docs
 
 ## First results
 
-The test is deliberately simple. The model reads random digits and must output, at every step, their running sum modulo 5. It never sees its own answers, so it has to carry the sum in its head. Models have about 300,000 parameters, are trained on sequences of 64 tokens for 6,000 steps on a CPU, and are tested on longer sequences. Three seeds each.
+The test is deliberately simple. The model reads random digits and must output, at every step, their running sum modulo 5. It never sees its own answers, so it has to carry the sum in its head. Models have about 300,000 parameters, are trained on sequences of 64 tokens for 6,000 steps on a CPU, and are tested on longer sequences. Three seeds for Tore and for the GPT, one for each control.
 
 <p align="center"><img src="assets/results.svg" alt="Accuracy by position for Tore and a full-context GPT, trained on 64 tokens and tested on 256" width="720"></p>
 

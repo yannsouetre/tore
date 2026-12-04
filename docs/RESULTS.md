@@ -14,6 +14,12 @@ Task: running sum modulo 5 (`z5`). Chance is 0.20. Models of about 300 k paramet
 | GPT, full context | 3 | 64 (training length) | 0.98 | 0.99 (0.99–1.00) | 0.81 (0.72–0.92) | 0.38 (0.29–0.48) |
 | GPT, full context | 3 | 128 | 0.99 | 0.60 (0.52–0.69) | 0.20 (0.20–0.21) | 0.20 (0.20–0.21) |
 | GPT, full context | 3 | 256 | 0.79 (0.74–0.85) | 0.20 | 0.20 | 0.20 |
+| Inertial ablation | 1 | 64 (training length) | 0.98 | 0.89 | 0.19 | 0.20 |
+| Inertial ablation | 1 | 128 | 0.94 | 0.20 | 0.21 | 0.20 |
+| Inertial ablation | 1 | 256 | 0.57 | 0.20 | 0.20 | 0.20 |
+| GPT, windowed | 1 | 64 (training length) | 0.98 | 0.97 | 0.42 | 0.19 |
+| GPT, windowed | 1 | 128 | 0.98 | 0.32 | 0.21 | 0.20 |
+| GPT, windowed | 1 | 256 | 0.64 | 0.20 | 0.20 | 0.20 |
 
 ![Accuracy by position](../assets/results.svg)
 
