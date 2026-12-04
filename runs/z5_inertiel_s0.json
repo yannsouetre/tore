@@ -1,0 +1,54 @@
+{
+ "task": "z5",
+ "variant": "inertiel",
+ "seed": 0,
+ "params": 308544,
+ "steps": 2000,
+ "train_T": 64,
+ "secondes": 559,
+ "hasard": 0.2,
+ "config": {
+  "vocab_size": 5,
+  "d_model": 64,
+  "n_head": 4,
+  "n_low": 2,
+  "n_high": 2,
+  "k_slots": 8,
+  "n_laps": 2,
+  "block": 8,
+  "window": 8,
+  "horizon": 16,
+  "lambda_j": 0.0,
+  "use_plasma": true,
+  "reset_plasma": true
+ },
+ "eval": {
+  "64": {
+   "quarts": [
+    0.7092,
+    0.1973,
+    0.2056,
+    0.2112
+   ],
+   "fin": 0.2112
+  },
+  "128": {
+   "quarts": [
+    0.4626,
+    0.2064,
+    0.197,
+    0.2059
+   ],
+   "fin": 0.2059
+  },
+  "256": {
+   "quarts": [
+    0.3306,
+    0.2012,
+    0.1976,
+    0.1992
+   ],
+   "fin": 0.1992
+  }
+ }
+}

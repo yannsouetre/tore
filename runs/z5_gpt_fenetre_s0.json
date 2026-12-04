@@ -1,0 +1,54 @@
+{
+ "task": "z5",
+ "variant": "gpt_fenetre",
+ "seed": 0,
+ "params": 299200,
+ "steps": 2000,
+ "train_T": 64,
+ "secondes": 417,
+ "hasard": 0.2,
+ "config": {
+  "vocab_size": 5,
+  "d_model": 64,
+  "n_head": 4,
+  "n_low": 3,
+  "n_high": 3,
+  "k_slots": 8,
+  "n_laps": 2,
+  "block": 8,
+  "window": 8,
+  "horizon": 16,
+  "lambda_j": 0.0,
+  "use_plasma": false,
+  "reset_plasma": false
+ },
+ "eval": {
+  "64": {
+   "quarts": [
+    0.9331,
+    0.3577,
+    0.2046,
+    0.1987
+   ],
+   "fin": 0.1987
+  },
+  "128": {
+   "quarts": [
+    0.6377,
+    0.1952,
+    0.1982,
+    0.193
+   ],
+   "fin": 0.193
+  },
+  "256": {
+   "quarts": [
+    0.4229,
+    0.2005,
+    0.2064,
+    0.2045
+   ],
+   "fin": 0.2045
+  }
+ }
+}
