@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tore: a transformer that keeps a thought alive between tokens</title>
+<meta name="description" content="Tore adds a persistent latent state, the plasma, to a GPT. An early research prototype by Yann Souetre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#EEF1F5;--ink:#101A33;--steel:#56637A;--line:#C9D1DC;--plasma:#B03A8C;--plasma-soft:#F3DDEC;--copper:#A8632B;--card:#FFFFFF;
+--display:"Archivo","Arial Narrow",Arial,sans-serif;--body:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:19px;line-height:1.62}
+a{color:var(--ink);text-decoration-color:var(--plasma);text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--plasma);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+.prose{max-width:66ch}
+header.top{padding:22px 0;display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-family:var(--display);font-size:15px}
+header.top .name{font-weight:800;font-stretch:125%;font-size:20px;letter-spacing:.01em}
+header.top nav a{margin-left:20px}
+.hero{padding:44px 0 56px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+h1{font-family:var(--display);font-weight:800;font-stretch:118%;font-size:clamp(38px,5.4vw,66px);line-height:1.02;letter-spacing:-.015em;margin:0 0 22px}
+.lede{font-size:22px;line-height:1.5;margin:0 0 14px;max-width:34em}
+.status{font-family:var(--display);font-size:15px;color:var(--steel);margin:18px 0 0}
+.reactors{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.reactor{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 16px 14px}
+.reactor svg{display:block;width:100%;height:auto}
+.reactor h2{font-family:var(--display);font-weight:700;font-size:16px;margin:10px 0 2px}
+.reactor p{font-family:var(--display);font-size:14px;line-height:1.4;color:var(--steel);margin:0}
+section{padding:56px 0;border-top:1px solid var(--line)}
+section h2{font-family:var(--display);font-weight:800;font-stretch:112%;font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0 0 20px;letter-spacing:-.01em}
+section h3{font-family:var(--display);font-weight:700;font-size:19px;margin:30px 0 8px}
+p{margin:0 0 16px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+table{border-collapse:collapse;width:100%;font-family:var(--display);font-size:15px;line-height:1.35}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--steel)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0;padding-left:12px}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px}
+.diagram svg{display:block;width:100%;height:auto}
+.steps{margin:0;padding:0;list-style:none}
+.steps li{padding:14px 0;border-bottom:1px solid var(--line)}
+.steps li:first-child{padding-top:0}
+.steps strong{font-family:var(--display);font-weight:700;display:block;font-size:17px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px 20px 12px;position:relative}
+.chart h3{margin:0 0 4px}
+.chart .sub{font-family:var(--display);font-size:14px;color:var(--steel);margin:0 0 10px}
+.legend{display:flex;gap:20px;font-family:var(--display);font-size:14px;margin:0 0 6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+#plot{display:block;width:100%;height:auto;touch-action:none;font-family:var(--display)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-family:var(--display);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:4px;display:none;white-space:nowrap}
+#tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+details{margin-top:10px;font-family:var(--display);font-size:14px}
+summary{cursor:pointer;color:var(--steel);padding:6px 0}
+.big{font-family:var(--display);font-weight:800;font-stretch:112%;font-size:clamp(22px,2.6vw,29px);line-height:1.22;margin:0 0 20px;max-width:26em}
+.limits{background:var(--plasma-soft);border-left:4px solid var(--plasma);padding:18px 22px;margin:28px 0 0}
+.limits h3{margin:0 0 8px}
+.limits ul{margin:0;padding-left:20px}
+pre{background:var(--ink);color:#E8ECF3;padding:16px 18px;border-radius:4px;overflow:auto;font-size:14px;line-height:1.55;font-family:ui-monospace,Menlo,Consolas,monospace}
+footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--display);font-size:15px;color:var(--steel)}
+.shot{animation:shot 4s linear infinite;opacity:.12}
+@keyframes shot{0%{opacity:.12}3%{opacity:1}14%{opacity:.12}100%{opacity:.12}}
+.spin{transform-origin:100px 62px;animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.shot{animation:none;opacity:.5}.spin{animation:none}html{scroll-behavior:auto}}
+@media (max-width:820px){body{font-size:18px}.hero,.split{grid-template-columns:1fr;gap:32px}.hero{padding-top:20px}header.top nav a{margin-left:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <span class="name">Tore</span>
+  <nav><a href="#idea">The idea</a><a href="#how">How it works</a><a href="#results">Results</a><a href="https://github.com/yannsouetre/tore">Code</a></nav>
+</header>
+
+<div class="hero">
+  <div>
+    <h1>A transformer that keeps a thought alive between tokens</h1>
+    <p class="lede">A GPT thinks in brief shots: it computes one token, freezes what it computed, and starts again. Tore adds a loop that sustains a latent state from one block of tokens to the next, the way a tokamak sustains a plasma.</p>
+    <p class="status">Early research prototype. Small models, one easy task, first measurements. By Yann Souetre.</p>
+  </div>
+  <div class="reactors" aria-hidden="true">
+    <div class="reactor">
+      <svg viewBox="0 0 200 124">
+        <g fill="#56637A" id="shots"></g>
+        <line x1="14" y1="96" x2="186" y2="96" stroke="#C9D1DC"/>
+        <g fill="#101A33" id="tok1"></g>
+      </svg>
+      <h2>Inertial fusion: a GPT</h2>
+      <p>One shot per token. Nothing burns between shots.</p>
+    </div>
+    <div class="reactor">
+      <svg viewBox="0 0 200 124">
+        <ellipse cx="100" cy="62" rx="62" ry="30" fill="none" stroke="#F3DDEC" stroke-width="12"/>
+        <g class="spin"><path d="M38 62a62 30 0 0 1 62-30" fill="none" stroke="#B03A8C" stroke-width="12" stroke-linecap="round"/></g>
+        <line x1="14" y1="108" x2="186" y2="108" stroke="#C9D1DC"/>
+        <g fill="#101A33" id="tok2"></g>
+      </svg>
+      <h2>Tokamak: Tore</h2>
+      <p>The plasma keeps turning while tokens come out.</p>
+    </div>
+  </div>
+</div>
+
+<section id="idea">
+  <h2>Two ways to make fusion, two ways to think</h2>
+  <div class="split">
+    <div class="prose">
+      <p>There are two families of fusion reactor. Inertial fusion fires a laser at a pellet: a flash, some energy, and it is over until the next shot. A tokamak does something harder. It holds a plasma in a ring-shaped magnetic field and tries to keep it burning.</p>
+      <p>A GPT belongs to the first family. For each token it runs one pass through its layers. The state it computes is then frozen: later tokens can look back at it, but nothing ever revises it. The model has a memory, but a write-once one.</p>
+      <p>Tore is an attempt at the second family. Beside the usual stack of layers it keeps a small working memory, a few vectors that are rewritten in place after every block of tokens and are never reset. We call it the plasma. The rest of the design is what a tokamak needs: something to heat the plasma, something to confine it, something to draw energy from it, and instruments to see inside.</p>
+    </div>
+    <table>
+      <thead><tr><th>In a tokamak</th><th>In Tore</th></tr></thead>
+      <tbody>
+        <tr><td>Plasma</td><td>A latent state <em>W</em> of a few vectors, carried from block to block</td></tr>
+        <tr><td>Heating</td><td>The plasma reads the new tokens</td></tr>
+        <tr><td>Magnetic confinement</td><td>A gate that decides how much of the old state to keep</td></tr>
+        <tr><td>Blanket (energy out)</td><td>The upper layers read the plasma before each token</td></tr>
+        <tr><td>Diagnostics</td><td>A probe that reads the plasma as words</td></tr>
+        <tr><td>Confinement time</td><td>How many tokens the state survives</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <div class="split">
+    <div class="diagram">__DIAGRAM__</div>
+    <div>
+      <ol class="steps">
+        <li><strong>The lower layers read the tokens</strong>Exactly as in a GPT, except that attention only looks a short distance back. Anything older has to come from the plasma.</li>
+        <li><strong>The plasma reads the block</strong>After every 8 tokens, the plasma looks at what the lower layers produced, lets its vectors exchange information, and proposes a new state.</li>
+        <li><strong>The gate confines it</strong>A gate blends the old state with the proposal. Too open and the past is overwritten; too closed and nothing new gets in.</li>
+        <li><strong>The upper layers read the plasma</strong>Before producing each token, the upper layers consult the plasma. It is the only route by which distant information reaches the output.</li>
+        <li><strong>The loop goes round again</strong>The new state becomes the starting point for the next block. The tokens of a block only ever see a plasma built from earlier blocks, so the model can still be trained in parallel.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>What we measured so far</h2>
+  <p class="prose">The test is deliberately simple. The model reads random digits and must output, at every step, their running sum modulo 5. It never sees its own answers, so it has to carry the sum in its head. We train on sequences of 64 tokens and test on longer ones.</p>
+  <p class="big" id="headline"></p>
+  <div class="chart">
+    <h3>Who still knows the running sum?</h3>
+    <p class="sub">Accuracy at each position. Trained on 64 tokens, tested on 256. Thin lines are individual seeds.</p>
+    <div class="legend" id="legend"></div>
+    <svg id="plot" viewBox="0 0 760 360" role="img" aria-label="Line chart of accuracy by position for Tore and a full-context GPT. The data is in the table below the chart."></svg>
+    <div id="tip"></div>
+    <details><summary>Show the numbers as a table</summary><div id="tableview"></div></details>
+  </div>
+  <div class="split" style="margin-top:36px">
+    <div>
+      <h3 style="margin-top:0">What the comparison controls for</h3>
+      <p>The GPT sees the whole context and has about as many parameters as Tore. A second control, the inertial ablation, is Tore with its plasma reset at every block: it has every extra parameter but no persistence, and it stays at chance as soon as the information leaves its attention window. Persistence is what makes the difference.</p>
+      <!--FINDINGS-->
+    </div>
+    <div class="limits">
+      <h3>What this does not show</h3>
+      <ul>
+        <li>The task is easy and the models are tiny, about 300,000 parameters.</li>
+        <li>Nothing here says how Tore behaves on language.</li>
+        <li>Few seeds, untuned baselines, fixed training budget.</li>
+        <li>Related architectures already exist. What is new here, if anything, is the assembly.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <h2>Run it</h2>
+  <div class="split">
+    <pre>pip install torch
+python test_smoke.py
+python train.py --task z5 --variant tore --steps 6000 --save
+python probe.py runs/z5_tore_s0</pre>
+    <div>
+      <p>Everything runs on a laptop CPU in about half an hour per model. The <a href="docs/SPEC.md">specification</a> gives the equations and the reasons behind each choice, <a href="docs/RESULTS.md">the results file</a> has every number, and <a href="docs/ROADMAP.md">the roadmap</a> lists what comes next.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Idea and direction: Yann Souetre. Detailed design and code: Claude (Anthropic), at his request.<br>Code under the MIT License. Text, figures and results under CC BY 4.0.</p>
+</footer>
+</div>
+
+<script>
+const D = __DATA__;
+const NS = "http://www.w3.org/2000/svg";
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const pct = v => Math.round(v * 100) + "%";
+
+// hero: token dots and shots
+for (let i = 0; i < 8; i++) {
+  const x = 23 + i * 22;
+  const s = el("circle", {cx: x, cy: 50, r: 9, class: "shot"}, document.getElementById("shots"));
+  s.style.animationDelay = (i * 0.5) + "s";
+  el("circle", {cx: x, cy: 96, r: 3}, document.getElementById("tok1"));
+  el("circle", {cx: x, cy: 108, r: 3}, document.getElementById("tok2"));
+}
+
+// headline sentence, from the data
+const order = ["tore", "gpt_full"].filter(v => D.curves[v]);
+const q = D.quarters;
+if (q.tore && q.gpt_full) {
+  document.getElementById("headline").textContent =
+    "Between tokens 64 and 96, further than anything seen in training, Tore is right " + pct(q.tore["128"][2]) +
+    " of the time. A GPT with the full context in view is right " + pct(q.gpt_full["128"][2]) +
+    (q.gpt_full["128"][2] < D.chance + 0.03 ? ", which is chance." : ".");
+}
+
+// chart
+const svg = document.getElementById("plot"), W = 760, H = 360, m = {l: 44, r: 150, t: 22, b: 40};
+const nb = D.T / D.block, xs = i => m.l + (i + 0.5) / nb * (W - m.l - m.r), ys = v => m.t + (1 - v) * (H - m.t - m.b);
+const xt = t => m.l + t / D.T * (W - m.l - m.r);
+for (const v of [0, .2, .4, .6, .8, 1]) {
+  el("line", {x1: m.l, x2: W - m.r, y1: ys(v), y2: ys(v), stroke: v === 0 ? "#c9c9c9" : "#ebebeb"}, svg);
+  el("text", {x: m.l - 8, y: ys(v) + 4, "text-anchor": "end", "font-size": 12, fill: "#666"}, svg).textContent = pct(v);
+}
+for (let t = 0; t <= D.T; t += 32) el("text", {x: xt(t), y: H - m.b + 18, "text-anchor": "middle", "font-size": 12, fill: "#666"}, svg).textContent = t;
+el("text", {x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle", "font-size": 12, fill: "#666"}, svg).textContent = "Position in the sequence (tokens)";
+el("line", {x1: xt(D.train_T), x2: xt(D.train_T), y1: m.t - 6, y2: H - m.b, stroke: "#c9c9c9"}, svg);
+el("text", {x: xt(D.train_T) + 6, y: m.t - 8, "font-size": 12, fill: "#666"}, svg).textContent = "training length";
+el("line", {x1: m.l, x2: W - m.r, y1: ys(D.chance), y2: ys(D.chance), stroke: "#b5b5b5"}, svg);
+el("text", {x: W - m.r + 8, y: ys(D.chance) + 4, "font-size": 12, fill: "#666"}, svg).textContent = "chance";
+const path = a => a.map((v, i) => (i ? "L" : "M") + xs(i).toFixed(1) + " " + ys(v).toFixed(1)).join("");
+const legend = document.getElementById("legend");
+let lastY = [];
+for (const v of order.slice().reverse()) {
+  for (const s of D.curves[v].seeds) el("path", {d: path(s), fill: "none", stroke: D.colors[v], "stroke-width": 1, opacity: .3}, svg);
+}
+for (const v of order) {
+  const c = D.curves[v], mean = c.mean;
+  el("path", {d: path(mean), fill: "none", stroke: D.colors[v], "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}, svg);
+  const at = v === "tore" ? 12 : 10, dy = v === "tore" ? -14 : 22;
+  el("text", {x: xs(at) + 6, y: ys(mean[at]) + dy, "font-size": 13, "font-weight": 700, fill: "#191919"}, svg).textContent = D.names[v];
+  const li = document.createElement("span"); li.innerHTML = '<i style="background:' + D.colors[v] + '"></i>' + D.names[v] + " (" + c.seeds.length + (c.seeds.length > 1 ? " seeds)" : " seed)"); legend.appendChild(li);
+}
+const cross = el("line", {y1: m.t, y2: H - m.b, stroke: "#101A33", "stroke-width": 1, visibility: "hidden"}, svg);
+const dots = order.map(v => el("circle", {r: 5, fill: D.colors[v], stroke: "#fff", "stroke-width": 2, visibility: "hidden"}, svg));
+const tip = document.getElementById("tip");
+function move(ev) {
+  const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+  const i = Math.max(0, Math.min(nb - 1, Math.round((px - m.l) / (W - m.l - m.r) * nb - 0.5)));
+  cross.setAttribute("x1", xs(i)); cross.setAttribute("x2", xs(i)); cross.setAttribute("visibility", "visible");
+  let html = "Tokens " + (i * D.block + 1) + " to " + ((i + 1) * D.block);
+  order.forEach((v, k) => { const val = D.curves[v].mean[i]; dots[k].setAttribute("cx", xs(i)); dots[k].setAttribute("cy", ys(val)); dots[k].setAttribute("visibility", "visible");
+    html += '<br><i style="background:' + D.colors[v] + '"></i>' + D.names[v] + ": " + pct(val); });
+  tip.innerHTML = html; tip.style.display = "block";
+  const box = svg.parentElement.getBoundingClientRect();
+  let left = ev.clientX - box.left + 14; if (left + tip.offsetWidth > box.width - 8) left = ev.clientX - box.left - tip.offsetWidth - 14;
+  tip.style.left = left + "px"; tip.style.top = (ev.clientY - box.top - 20) + "px";
+}
+svg.addEventListener("pointermove", move);
+svg.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); });
+
+// table view
+let t = '<table><thead><tr><th>Model</th><th class="num">Tokens 1–64</th><th class="num">65–128</th><th class="num">129–192</th><th class="num">193–256</th></tr></thead><tbody>';
+for (const v of ["tore", "gpt_full", "inertial", "gpt_windowed"]) if (q[v]) t += "<tr><td>" + D.names[v] + " (" + D.seeds[v] + (D.seeds[v] > 1 ? " seeds" : " seed") + ")</td>" + q[v]["256"].map(x => '<td class="num">' + pct(x) + "</td>").join("") + "</tr>";
+document.getElementById("tableview").innerHTML = t + "</tbody></table>";
+</script>
+</body>
+</html>

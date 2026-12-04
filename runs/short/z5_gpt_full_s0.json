@@ -1,12 +1,12 @@
 {
  "task": "z5",
- "variant": "gpt_complet",
+ "variant": "gpt_full",
  "seed": 0,
  "params": 299200,
  "steps": 2000,
- "train_T": 64,
- "secondes": 416,
- "hasard": 0.2,
+ "train_T": [
+  64
+ ],
  "config": {
   "vocab_size": 5,
   "d_model": 64,
@@ -24,31 +24,34 @@
  },
  "eval": {
   "64": {
-   "quarts": [
+   "quarters": [
     0.9751,
     0.5771,
     0.2141,
     0.2053
    ],
-   "fin": 0.2053
+   "last_quarter": 0.2053
   },
   "128": {
-   "quarts": [
+   "quarters": [
     0.7692,
     0.2084,
     0.2001,
     0.1956
    ],
-   "fin": 0.1956
+   "last_quarter": 0.1956
   },
   "256": {
-   "quarts": [
+   "quarters": [
     0.4979,
     0.2029,
     0.2064,
     0.204
    ],
-   "fin": 0.204
+   "last_quarter": 0.204
   }
- }
+ },
+ "seconds": 416,
+ "chance": 0.2,
+ "note": "Run of 2026-12-04 (first session); per-block accuracy and weights were not recorded."
 }

@@ -1,12 +1,12 @@
 {
  "task": "z5",
- "variant": "gpt_fenetre",
+ "variant": "gpt_windowed",
  "seed": 0,
  "params": 299200,
  "steps": 2000,
- "train_T": 64,
- "secondes": 417,
- "hasard": 0.2,
+ "train_T": [
+  64
+ ],
  "config": {
   "vocab_size": 5,
   "d_model": 64,
@@ -24,31 +24,34 @@
  },
  "eval": {
   "64": {
-   "quarts": [
+   "quarters": [
     0.9331,
     0.3577,
     0.2046,
     0.1987
    ],
-   "fin": 0.1987
+   "last_quarter": 0.1987
   },
   "128": {
-   "quarts": [
+   "quarters": [
     0.6377,
     0.1952,
     0.1982,
     0.193
    ],
-   "fin": 0.193
+   "last_quarter": 0.193
   },
   "256": {
-   "quarts": [
+   "quarters": [
     0.4229,
     0.2005,
     0.2064,
     0.2045
    ],
-   "fin": 0.2045
+   "last_quarter": 0.2045
   }
- }
+ },
+ "seconds": 417,
+ "chance": 0.2,
+ "note": "Run of 2026-12-04 (first session); per-block accuracy and weights were not recorded."
 }

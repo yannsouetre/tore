@@ -1,4 +1,4 @@
-step,loss,acc_fin_train_len,secondes
+step,loss,acc_last_quarter,seconds
 1,1.6117,0.1963,0
 100,1.5691,0.1914,30
 200,1.4944,0.2158,57

@@ -4,9 +4,9 @@
  "seed": 0,
  "params": 308544,
  "steps": 6000,
- "train_T": 64,
- "secondes": 1625,
- "hasard": 0.2,
+ "train_T": [
+  64
+ ],
  "config": {
   "vocab_size": 5,
   "d_model": 64,
@@ -24,31 +24,34 @@
  },
  "eval": {
   "64": {
-   "quarts": [
+   "quarters": [
     0.9768,
     0.9451,
     0.8601,
     0.7854
    ],
-   "fin": 0.7854
+   "last_quarter": 0.7854
   },
   "128": {
-   "quarts": [
+   "quarters": [
     0.9661,
     0.8279,
     0.6545,
     0.4037
    ],
-   "fin": 0.4037
+   "last_quarter": 0.4037
   },
   "256": {
-   "quarts": [
+   "quarters": [
     0.8887,
     0.5223,
     0.2252,
     0.1964
    ],
-   "fin": 0.1964
+   "last_quarter": 0.1964
   }
- }
+ },
+ "seconds": 1625,
+ "chance": 0.2,
+ "note": "Run of 2026-12-04 (first session); per-block accuracy and weights were not recorded."
 }

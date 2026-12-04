@@ -1,14 +1,14 @@
-"""Tore : transformer a plasma latent persistant (prototype de recherche).
+"""Tore: a transformer with a persistent latent plasma (research prototype).
 
-Copyright (c) 2026 Yann Souetre.
+Copyright (c) 2026 Yann Souetre. MIT License.
 
-Idee : un GPT classique (voie tokens) auquel on greffe une boucle recurrente
-(le "tore") qui entretient un etat latent W (le "plasma") d'un bloc de tokens
-au suivant, sans passer par le vocabulaire. Voir SPEC.md.
+A standard GPT (the token path) is extended with a recurrent loop (the "torus")
+that sustains a latent state W (the "plasma") from one block of tokens to the
+next, without going through the vocabulary. See docs/SPEC.md.
 
-Causalite : les tokens du bloc b lisent W_b, construit uniquement a partir
-des blocs < b. La voie tokens s'entraine donc en parallele ; seule la
-recurrence du plasma est sequentielle (T / block pas).
+Causality: tokens of block b read W_b, which is built only from blocks < b.
+The token path therefore trains in parallel; only the plasma recurrence is
+sequential (T / block steps).
 """
 from dataclasses import dataclass
 from typing import Optional
@@ -23,20 +23,20 @@ class ToreConfig:
     vocab_size: int = 128
     d_model: int = 256
     n_head: int = 4
-    n_low: int = 3            # etage bas (avant injection dans le tore)
-    n_high: int = 3           # etage haut (lit le plasma)
-    k_slots: int = 16         # taille du plasma (memoire vive)
-    n_laps: int = 2           # tours silencieux du tore par bloc
-    block: int = 8            # tokens par bloc = cadence de mise a jour de W
-    window: Optional[int] = 64  # fenetre d'attention locale ; None = contexte entier
-    horizon: int = 16         # horizon (tokens futurs) de la perte J
-    lambda_j: float = 0.0     # poids de la perte de lisibilite J (0 = coupee)
-    use_plasma: bool = True   # False = GPT de reference
-    reset_plasma: bool = False  # True = ablation "inertielle" (W reparte de w0 a chaque bloc)
+    n_low: int = 3            # low stage (before injection into the torus)
+    n_high: int = 3           # high stage (reads the plasma)
+    k_slots: int = 16         # plasma size (working memory)
+    n_laps: int = 2           # silent laps of the torus per block
+    block: int = 8            # tokens per block = update rate of W
+    window: Optional[int] = 64  # local attention window; None = full context
+    horizon: int = 16         # horizon (future tokens) of the J loss
+    lambda_j: float = 0.0     # weight of the J readability loss (0 = off)
+    use_plasma: bool = True   # False = GPT baseline
+    reset_plasma: bool = False  # True = "inertial" ablation (W restarts from w0 every block)
 
 
 def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
-    """Masque booleen (T, T) : True = la position i peut lire la position j."""
+    """Boolean mask (T, T): True = position i may read position j."""
     i = torch.arange(T, device=device)
     m = i[None, :] <= i[:, None]
     if window:
@@ -45,7 +45,7 @@ def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
 
 
 def rope(x: torch.Tensor) -> torch.Tensor:
-    """Positions rotatives (RoPE) sur (B, h, T, hd). Relatives, donc sans longueur maximale."""
+    """Rotary positions (RoPE) on (B, h, T, hd). Relative, so no maximum length."""
     T, hd = x.shape[-2], x.shape[-1]
     half = hd // 2
     freqs = 1.0 / (10000 ** (torch.arange(half, device=x.device, dtype=x.dtype) / half))
@@ -58,7 +58,7 @@ def rope(x: torch.Tensor) -> torch.Tensor:
 class SelfAttention(nn.Module):
     def __init__(self, d: int, h: int, rotary: bool = False):
         super().__init__()
-        assert (d // h) % 2 == 0, "la dimension par tete doit etre paire (RoPE)"
+        assert (d // h) % 2 == 0, "head dimension must be even (RoPE)"
         self.h = h
         self.rotary = rotary
         self.qkv = nn.Linear(d, 3 * d, bias=False)
@@ -101,7 +101,7 @@ class MLP(nn.Module):
 
 
 class TokenBlock(nn.Module):
-    """Bloc GPT pre-norm. Avec cross=True, lit aussi le plasma (etage haut)."""
+    """Pre-norm GPT block. With cross=True it also reads the plasma (high stage)."""
 
     def __init__(self, cfg: ToreConfig, cross: bool = False):
         super().__init__()
@@ -120,7 +120,7 @@ class TokenBlock(nn.Module):
     def forward(self, x, mask, w_seq=None):
         x = x + self.attn(self.ln1(x), mask)
         if self.cross is not None and w_seq is not None:
-            # w_seq : (B, nb, K, d). Chaque bloc de tokens lit le plasma de SON bloc.
+            # w_seq: (B, nb, K, d). Each block of tokens reads the plasma of ITS block.
             B, T, C = x.shape
             nb, K = w_seq.shape[1], w_seq.shape[2]
             xb = self.ln_x(x).reshape(B * nb, T // nb, C)
@@ -130,9 +130,9 @@ class TokenBlock(nn.Module):
 
 
 class PlasmaCore(nn.Module):
-    """Le tore : un bloc a poids partages, itere n_laps fois par bloc de tokens.
+    """The torus: one weight-shared block, iterated n_laps times per block of tokens.
 
-    W <- norm((1 - g) * W + g * h)   avec h = candidat, g = porte de confinement.
+    W <- norm((1 - g) * W + g * h)   with h = candidate, g = confinement gate.
     """
 
     def __init__(self, cfg: ToreConfig):
@@ -141,14 +141,14 @@ class PlasmaCore(nn.Module):
         self.n_laps = cfg.n_laps
         self.ln_tok = nn.LayerNorm(d)
         self.ln1 = nn.LayerNorm(d)
-        self.read = CrossAttention(d, cfg.n_head)   # chauffage : lit les tokens
+        self.read = CrossAttention(d, cfg.n_head)   # heating: reads the tokens
         self.ln2 = nn.LayerNorm(d)
-        self.mix = SelfAttention(d, cfg.n_head)     # echanges entre slots
+        self.mix = SelfAttention(d, cfg.n_head)     # exchange between slots
         self.ln3 = nn.LayerNorm(d)
         self.mlp = MLP(d)
         self.gate = nn.Linear(2 * d, d)             # confinement
         self.ln_out = nn.LayerNorm(d)
-        nn.init.constant_(self.gate.bias, -1.0)     # biais vers la retention
+        nn.init.constant_(self.gate.bias, -1.0)     # bias towards retention
 
     def forward(self, W, tokens):
         tokens = self.ln_tok(tokens)
@@ -182,9 +182,9 @@ class Tore(nn.Module):
 
     # --- plasma -----------------------------------------------------------
     def run_plasma(self, x_low, W=None, tbptt: Optional[int] = None):
-        """Deroule la recurrence. Renvoie (w_seq, W_final).
+        """Unrolls the recurrence. Returns (w_seq, W_final).
 
-        w_seq[:, b] = plasma lisible par le bloc b (ne depend que des blocs < b).
+        w_seq[:, b] = plasma readable by block b (depends only on blocks < b).
         """
         cfg = self.cfg
         B, T, d = x_low.shape
@@ -203,11 +203,11 @@ class Tore(nn.Module):
         return torch.stack(states, dim=1), W
 
     def j_lens(self, w_seq):
-        """Sonde J : lecture du plasma dans l'espace du vocabulaire. (B, nb, V)."""
+        """J probe: reads the plasma in vocabulary space. (B, nb, V)."""
         return self.head(self.ln_j(w_seq)).amax(dim=2)
 
     def j_loss(self, w_seq, idx):
-        """Lisibilite : W_b doit annoncer les tokens des `horizon` prochains pas."""
+        """Readability: W_b must announce the tokens of the next `horizon` steps."""
         cfg = self.cfg
         nb = w_seq.shape[1]
         if nb < 2:
@@ -219,12 +219,12 @@ class Tore(nn.Module):
             tgt[:, b].scatter_(1, fut, 1.0)
         return F.binary_cross_entropy_with_logits(logits[:, 1:], tgt[:, 1:])
 
-    # --- passe avant ------------------------------------------------------
+    # --- forward pass -----------------------------------------------------
     def forward(self, idx, targets=None, W=None, tbptt: Optional[int] = None):
         cfg = self.cfg
         B, T = idx.shape
-        assert T % cfg.block == 0, "T doit etre un multiple de cfg.block"
-        x = self.tok(idx)   # positions : RoPE dans l'attention des tokens
+        assert T % cfg.block == 0, "T must be a multiple of cfg.block"
+        x = self.tok(idx)   # positions: RoPE inside the token attention
         mask = causal_mask(T, cfg.window, idx.device)
         for blk in self.low:
             x = blk(x, mask)
@@ -246,16 +246,16 @@ class Tore(nn.Module):
         return logits, out
 
 
-# Les quatre configurations du protocole (voir SPEC.md, section 6).
+# The four configurations of the protocol (docs/SPEC.md, section 6).
 def variants(extra_ref_layers: int = 1, **kw):
-    """Les references GPT recoivent `extra_ref_layers` couches de plus par etage,
-    pour compenser les parametres du tore (appariement grossier, favorable aux references)."""
+    """The GPT baselines get `extra_ref_layers` more layers per stage, to offset the
+    parameters of the torus (coarse matching, in favour of the baselines)."""
     ref = dict(kw)
     ref["n_low"] = kw.get("n_low", ToreConfig.n_low) + extra_ref_layers
     ref["n_high"] = kw.get("n_high", ToreConfig.n_high) + extra_ref_layers
     return {
         "tore": ToreConfig(**kw),
-        "inertiel": ToreConfig(reset_plasma=True, **kw),              # ablation decisive
-        "gpt_fenetre": ToreConfig(use_plasma=False, **ref),           # plancher
-        "gpt_complet": ToreConfig(use_plasma=False, **{**ref, "window": None}),  # reference
+        "inertial": ToreConfig(reset_plasma=True, **kw),              # decisive ablation
+        "gpt_windowed": ToreConfig(use_plasma=False, **ref),          # floor
+        "gpt_full": ToreConfig(use_plasma=False, **{**ref, "window": None}),  # baseline
     }

@@ -1,40 +1,121 @@
 # Tore
 
-Un transformer à plasma latent persistant. Prototype de recherche, en cours.
+**A transformer that keeps a thought alive between tokens.**
 
-Copyright (c) 2026 Yann Souetre. Idée et direction : Yann Souetre. Conception détaillée et code : Claude (Anthropic), à sa demande.
+A GPT thinks in brief shots: it computes one token, freezes what it computed, and starts again. Tore adds a loop that sustains a latent state from one block of tokens to the next, the way a tokamak sustains a plasma.
 
-## L'idée en trois phrases
+> **Status: early research prototype.** Small models, one easy task, first measurements. Nothing here is a claim about language models at scale. See [what the results do not show](#what-the-results-do-not-show).
 
-Un GPT calcule chaque token puis fige son état : c'est une fusion inertielle, faite de tirs brefs. Tore lui greffe une boucle récurrente qui entretient un état latent, le « plasma » `W`, d'un bloc de tokens au suivant, sans passer par le vocabulaire : c'est le tokamak. L'objectif est un état de pensée maintenu dans la durée, mais qui reste lisible.
+<p align="center"><img src="assets/architecture.svg" alt="Tore architecture: a standard GPT stack on the left, a recurrent loop holding a persistent plasma on the right" width="620"></p>
 
-La spécification complète est dans [`SPEC.md`](SPEC.md), l'état d'avancement dans [`PLAN.md`](PLAN.md).
+A presentation page with an interactive chart is in [`index.html`](index.html).
 
-## État
+## The idea in one minute
 
-Stade très précoce. Le modèle tourne, les tests passent, un premier essai minuscule a été mené. Rien n'est encore démontré : voir la section « Premiers résultats » de `PLAN.md`, qui dit ce qui est mesuré et ce qui ne l'est pas.
+There are two families of fusion reactor.
 
-Des architectures voisines existent déjà (transformers récurrents, mémoire latente persistante). Elles sont listées dans `SPEC.md`, section 8.
+- **Inertial fusion** fires a laser at a pellet. A flash, some energy, and it is over until the next shot.
+- **A tokamak** holds a plasma in a ring-shaped magnetic field and tries to keep it burning.
 
-## Utilisation
+A GPT belongs to the first family. For each token it runs one pass through its layers, and the state it computes is then frozen. Later tokens can look back at it, but nothing ever revises it. The model has a memory, but a write-once one.
+
+Tore is an attempt at the second family. Beside the usual stack of layers it keeps a small working memory: a few vectors that are rewritten in place after every block of tokens and are never reset. We call it the **plasma**. The rest of the design is what a tokamak needs.
+
+| In a tokamak | In Tore |
+|---|---|
+| Plasma | A latent state `W` of a few vectors, carried from block to block |
+| Heating | The plasma reads the new tokens |
+| Magnetic confinement | A gate that decides how much of the old state to keep |
+| Blanket (energy out) | The upper layers read the plasma before each token |
+| Diagnostics | A probe that reads the plasma as words |
+| Confinement time | How many tokens the state survives |
+
+## How it works
+
+1. **The lower layers read the tokens**, exactly as in a GPT, except that attention only looks a short distance back. Anything older has to come from the plasma.
+2. **The plasma reads the block.** After every 8 tokens it looks at what the lower layers produced, lets its vectors exchange information, and proposes a new state.
+3. **The gate confines it.** A gate blends the old state with the proposal. Too open and the past is overwritten; too closed and nothing new gets in.
+4. **The upper layers read the plasma** before producing each token. It is the only route by which distant information reaches the output.
+5. **The loop goes round again.** The new state is the starting point for the next block. The tokens of a block only ever see a plasma built from earlier blocks, so the model still trains in parallel.
+
+The equations, the reasons behind each choice and the known limits are in [`docs/SPEC.md`](docs/SPEC.md).
+
+## First results
+
+The test is deliberately simple. The model reads random digits and must output, at every step, their running sum modulo 5. It never sees its own answers, so it has to carry the sum in its head. Models have about 300,000 parameters, are trained on sequences of 64 tokens for 6,000 steps on a CPU, and are tested on longer sequences. Three seeds each.
+
+<p align="center"><img src="assets/results.svg" alt="Accuracy by position for Tore and a full-context GPT, trained on 64 tokens and tested on 256" width="720"></p>
+
+| Where in the sequence | Tore | GPT with full context | Chance |
+|---|---|---|---|
+| Tokens 49 to 64 (end of the training length) | 0.82 | 0.38 | 0.20 |
+| Tokens 65 to 96 (beyond the training length) | 0.69 | 0.20 | 0.20 |
+| Tokens 97 to 128 | 0.44 | 0.20 | 0.20 |
+
+What this shows:
+
+- **The plasma is used, and persistence is what matters.** Tore with its plasma reset at every block (the "inertial" ablation) has every extra parameter but no persistence. It stays at chance as soon as the information leaves its attention window.
+- **Tore holds the state further than a GPT of comparable size that sees the whole context**, including some distance beyond the training length.
+
+<!--VARLEN-->
+
+## What we learned about confinement
+
+We measured a confinement time τ: the number of tokens after which the model's advantage over chance has halved.
+
+- **τ is about 95 tokens** when training on 64 tokens (94 and 96 on the two seeds measured).
+- **The plasma leaks slowly inside the training length and faster beyond it**: about 5% of the remaining advantage is lost per block of 8 tokens up to 64 tokens, then 12% to 19% per block after that. Part of the leak is ordinary error accumulation, part is the model drifting into states it never saw in training.
+- **The gate is not the culprit.** It stays mostly closed (opening around 0.17) and steady at every position.
+- **The plasma works, but we cannot read it.** A linear probe recovers the very first token of the sequence from the plasma dozens of tokens later, so information does persist. But no probe we tried, linear or a small MLP, recovers the running sum itself, even at positions out of attention's reach where the model's own answer is still about 90% right. The state is in there in a code we do not understand yet.
+
+That last point is the reason the design includes a readability loss (the "J-lens"), which has not been switched on yet. A plasma you cannot inspect is exactly what this project wants to avoid.
+
+Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
+
+## What the results do not show
+
+- The task is easy and the models are tiny. Nothing here says how Tore behaves on language.
+- Three seeds, so the spread is only indicative.
+- The GPT baselines were not tuned, and they are matched in parameters, not in compute.
+- Runs were stopped at a fixed number of steps, not at convergence.
+- The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
+- Related architectures already exist: recurrent and looped transformers, persistent latent memories. They are listed in [`docs/SPEC.md`](docs/SPEC.md#8-related-work-2026). What is new here, if anything, is the assembly: a readable plasma as a training objective, and confinement time as a metric.
+
+## Try it
 
 ```bash
-pip install torch
-python test_smoke.py                                  # formes, causalité, gradient, portée longue
-python train.py --task z5 --variant tore --steps 2000 # somme cumulée modulo 5
+pip install torch matplotlib
+python test_smoke.py                                         # shapes, causality, gradient, long range
+python train.py --task z5 --variant tore --steps 6000 --save # about half an hour on a laptop CPU
+python probe.py runs/z5_tore_s0 --T 256                      # confinement time
+python tools/make_results.py                                 # rebuilds the tables, the figure and the page
 ```
 
-Variantes : `tore`, `inertiel` (ablation : le plasma repart de zéro à chaque bloc), `gpt_fenetre`, `gpt_complet`.
-Tâches : `z5` (ou `zN`, somme cumulée modulo N), `s5` (composition de permutations).
+Variants: `tore`, `inertial` (plasma reset at every block), `gpt_windowed`, `gpt_full`.
+Tasks: `z5` (or `zN`, running sum modulo N) and `s5` (composition of permutations).
 
-Les résultats sont écrits dans `runs/` : un journal CSV et un résumé JSON par essai, avec l'exactitude par quart de séquence.
+## Repository layout
 
-## Fichiers
-
-| Fichier | Contenu |
+| Path | Content |
 |---|---|
-| `tore/model.py` | Le modèle et ses quatre variantes |
-| `tore/tasks.py` | Les tâches de suivi d'état |
-| `train.py` | Entraînement et évaluation par longueur |
-| `test_smoke.py` | Tests de fumée |
-| `runs/` | Résultats bruts des essais |
+| `tore/model.py` | The model and its four variants |
+| `tore/tasks.py` | The state-tracking tasks |
+| `train.py` | Training, and evaluation by position and by length |
+| `probe.py` | Confinement time and plasma probes |
+| `test_smoke.py` | Smoke tests |
+| `tools/` | Scripts that build the diagram, the figure, the results file and the page |
+| `runs/` | Raw results of every run |
+| `docs/SPEC.md` | Technical specification |
+| `docs/RESULTS.md` | All measurements |
+| `docs/ROADMAP.md` | What comes next |
+| `index.html` | Presentation page |
+
+## Credits
+
+Idea and direction: Yann Souetre. Detailed design and code: Claude (Anthropic), at his request.
+
+To cite this work, see [`CITATION.cff`](CITATION.cff).
+
+## License
+
+Code: [MIT](LICENSE). Text, figures and results: [CC BY 4.0](LICENSE-docs.md). Please attribute as "Tore, Yann Souetre, https://github.com/yannsouetre/tore".

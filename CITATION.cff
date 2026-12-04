@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use or build on this work, please cite it as below."
+title: "Tore: a transformer with a persistent latent plasma"
+type: software
+authors:
+  - family-names: Souetre
+    given-names: Yann
+repository-code: "https://github.com/yannsouetre/tore"
+license: MIT
+date-released: 2026-12-04
+keywords:
+  - transformer
+  - recurrence
+  - working memory
+  - latent state
+  - interpretability

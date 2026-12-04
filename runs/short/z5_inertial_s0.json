@@ -1,12 +1,12 @@
 {
  "task": "z5",
- "variant": "inertiel",
+ "variant": "inertial",
  "seed": 0,
  "params": 308544,
  "steps": 2000,
- "train_T": 64,
- "secondes": 559,
- "hasard": 0.2,
+ "train_T": [
+  64
+ ],
  "config": {
   "vocab_size": 5,
   "d_model": 64,
@@ -24,31 +24,34 @@
  },
  "eval": {
   "64": {
-   "quarts": [
+   "quarters": [
     0.7092,
     0.1973,
     0.2056,
     0.2112
    ],
-   "fin": 0.2112
+   "last_quarter": 0.2112
   },
   "128": {
-   "quarts": [
+   "quarters": [
     0.4626,
     0.2064,
     0.197,
     0.2059
    ],
-   "fin": 0.2059
+   "last_quarter": 0.2059
   },
   "256": {
-   "quarts": [
+   "quarters": [
     0.3306,
     0.2012,
     0.1976,
     0.1992
    ],
-   "fin": 0.1992
+   "last_quarter": 0.1992
   }
- }
+ },
+ "seconds": 559,
+ "chance": 0.2,
+ "note": "Run of 2026-12-04 (first session); per-block accuracy and weights were not recorded."
 }
