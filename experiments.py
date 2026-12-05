@@ -7,6 +7,7 @@ Examples:
   python experiments.py leak --jobs 2                 # what sets the base leak of the plasma?
   python experiments.py language_large --device cuda  # needs a GPU (a Colab T4 is fine)
   python experiments.py decisive --device cuda        # seeds and the GRU control on language
+  python experiments.py workspace --device cuda --jobs 3  # the working-memory battery (objective 2)
 """
 import argparse
 import os
@@ -62,6 +63,9 @@ SUITES = {
                  (f"{LANG_L} --variant gpt_windowed --seed 2", False),
                  (f"{LANG_L} --variant gru --seed 2", False),
                  (f"{LANG_L} --variant tore --name k64 --k_slots 64", False)],
+    # Objective 2: does the persistent state behave like a workspace? (workspace.py, about 30 minutes a run)
+    "workspace": [(f"--out runs/workspace --variant {v} --seed {s}", "workspace")
+                  for s in (0, 1, 2) for v in ("tore_v1", "tore", "gru", "gpt_full")],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -71,7 +75,13 @@ SUITES = {
 }
 
 
-def stem_of(args):
+def stem_of(args, script="train.py"):
+    if script == "workspace.py":
+        p = argparse.ArgumentParser()
+        for k, d in (("--variant", "tore_v1"), ("--seed", "0"), ("--out", "runs/workspace")):
+            p.add_argument(k, default=d)
+        a, _ = p.parse_known_args(shlex.split(args))
+        return os.path.join(a.out, f"bind_{a.variant}_s{a.seed}")
     p = argparse.ArgumentParser()
     for k, d in (("--task", "z5"), ("--variant", "tore"), ("--name", ""), ("--seed", "0"), ("--out", "runs")):
         p.add_argument(k, default=d)
@@ -81,11 +91,12 @@ def stem_of(args):
 
 def run(job, device, env):
     args, probe = job
-    stem = stem_of(args)
+    script = "workspace.py" if probe == "workspace" else "train.py"
+    stem = stem_of(args, script)
     if not os.path.exists(stem + ".json"):
         print("start", stem, flush=True)
-        subprocess.run([sys.executable, "train.py", *shlex.split(args), "--device", device], check=True, env=env)
-    if probe and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_probe.json"):
+        subprocess.run([sys.executable, script, *shlex.split(args), "--device", device], check=True, env=env)
+    if probe is True and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_probe.json"):
         subprocess.run([sys.executable, "probe.py", stem, "--T", "256"], check=True, env=env,
                        stdout=subprocess.DEVNULL)
     print("done ", stem, flush=True)

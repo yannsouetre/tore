@@ -108,25 +108,35 @@ That last point about readability is the reason the design includes a readabilit
 
 Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-## On language: a small gain
+## On language: a small gain, and a classic memory does better
 
-Four models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through the plasma. One seed, 4,000 steps. Loss in bits per byte, lower is better:
+Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through a memory. 4,000 steps, three seeds unless stated. Loss in bits per byte, lower is better:
 
 | Model | At the training length (512 bytes) | At twice that length |
 |---|---|---|
-| GPT, full context | 1.61 | 1.95 |
-| Tore | 1.75 | 1.73 |
-| GPT, windowed (two more layers, no plasma) | 1.77 | 1.75 |
-| Inertial ablation | 1.77 | 1.76 |
+| GPT, full context (two seeds: 1.61 and 1.73) | 1.67 | 1.99 |
+| Windowed GPT + GRU memory (control) | 1.74 | 1.72 |
+| Tore | 1.75 | 1.74 |
+| GPT, windowed (two more layers, no memory) | 1.76 | 1.75 |
+| Inertial ablation (one seed) | 1.77 | 1.76 |
 
-- **Long context matters here**: full attention beats the windowed GPT by 0.15 bits.
-- **Tore recovers about 11% of that gap.** It is ahead of the windowed GPT by 0.017 bits and of its own ablation by 0.024 bits. The lead is absent in the first quarter of the sequence, when the plasma is still empty, and present in the other three: the signature one expects from a memory.
-- **It is a small gain.** Full attention gets about nine times more out of the same context. One seed only, and Tore has 6% more parameters than the GPTs (its ablation has as many and does worse than the windowed GPT).
-- **Beyond the training length Tore is the best of the four**, because the full-context GPT breaks down there.
+- **Tore's lead over the windowed GPT is real but small.** It holds on all three seeds, 0.012 bits on average. It is absent in the first quarter of the sequence, when the plasma is still empty, and present afterwards: the signature one expects from a memory.
+- **A classic recurrent memory does better.** The control replaces the Tore loop with a GRU, a mechanism from 2014. It beats Tore on all three seeds, by 0.015 bits on average, and recovers about twice as much of the gap to full attention.
+- **A larger plasma does not help**: 64 slots instead of 16 change nothing (one seed).
+- **Beyond the training length the models with a memory are the best**, because the full-context GPT breaks down there.
+
+So for carrying information, the tokamak-specific parts of Tore v0 (slots, laps, gate) add nothing over a GRU. The project no longer aims at a performance gain; see the next section.
 
 Earlier and smaller tests on Shakespeare showed no gain, and could not have shown one: on that corpus even full attention did not beat a short window. They are in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-The decisive runs come next: more seeds, and a control that replaces the Tore loop with a classic recurrent memory (a GRU). If the GRU does as well, the tokamak design adds nothing over a mechanism from 2014.
+## What the project is now after
+
+Since 5 December 2026 the aim is different: (1) performance must not degrade against a classic GPT, and (2) the persistent state should show an identifiable structure, with something a classic GPT's internal workspace does not have. The underlying question is whether a workspace can be *maintained*, rather than recomputed at every pass as in published looped transformers. No claim about consciousness is made or can be tested; only functional properties are measured.
+
+Two things were built for this, and have not produced results yet:
+
+- **Tore v1** (`tore_v1`): slots compete for the incoming tokens, and each slot has a single all-or-none gate. A slot whose gate is closed is kept exactly as it is.
+- **A working-memory battery** (`workspace.py`): key-value pairs to hold across a delay, with distractors, and measures of readout, structure across slots, selectivity, causal role, maintenance without refresh, ignition and broadcast. It is run on Tore v0, Tore v1, the GRU control and a full-context GPT.
 
 ## What the results do not show
 
@@ -134,7 +144,8 @@ The decisive runs come next: more seeds, and a control that replaces the Tore lo
 - Few seeds, so the spread is only indicative.
 - The GPT baselines were not tuned, and they are matched in parameters, not in compute.
 - Runs were stopped at a fixed number of steps, not at convergence.
-- The gain on language is small and rests on one seed.
+- On language, a GRU memory does better than Tore.
+- Tore v1 and the working-memory battery have no results yet.
 - The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
 - Related architectures already exist: recurrent and looped transformers, persistent latent memories. They are listed in [`docs/SPEC.md`](docs/SPEC.md#8-related-work-2026). What is new here, if anything, is the assembly: a readable plasma as a training objective, and confinement time as a metric.
 
@@ -148,7 +159,7 @@ python probe.py runs/z5_tore_s0 --T 256                      # confinement time
 python tools/make_results.py                                 # rebuilds the tables, the figure and the page
 ```
 
-Variants: `tore`, `inertial` (plasma reset at every block), `gru` (classic recurrent memory, a control), `gpt_windowed`, `gpt_full`.
+Variants: `tore` (v0), `tore_v1` (competitive slots), `inertial` (plasma reset at every block), `gru` (classic recurrent memory, a control), `gpt_windowed`, `gpt_full`.
 Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations), `text:<file>` (next-character prediction) and `bytes:<file>` (next-byte prediction, for large corpora).
 
 ### Larger experiments on a free GPU
@@ -160,7 +171,8 @@ python experiments.py language                       # the small language test a
 python experiments.py leak --device cuda --jobs 2    # what sets the leak of the plasma? (done)
 python experiments.py budget --device cuda --jobs 2  # Tore against the GPT at three times the budget
 python experiments.py language_large --device cuda   # language on 100 MB of Wikipedia (done)
-python experiments.py decisive --device cuda         # seeds and the GRU control on language
+python experiments.py decisive --device cuda         # seeds and the GRU control on language (done)
+python experiments.py workspace --device cuda --jobs 3  # the working-memory battery
 ```
 
 ## Repository layout
@@ -171,6 +183,7 @@ python experiments.py decisive --device cuda         # seeds and the GRU control
 | `tore/tasks.py` | The state-tracking tasks |
 | `train.py` | Training, and evaluation by position and by length |
 | `probe.py` | Confinement time and plasma probes |
+| `workspace.py` | Working-memory task and workspace battery |
 | `experiments.py` | Named suites of experiments, resumable |
 | `notebooks/tore_colab.ipynb` | The same suites on a free Colab GPU |
 | `test_smoke.py` | Smoke tests |

@@ -122,19 +122,37 @@ By test length:
 
 | Model | Parameters | 512 characters | 1024 characters |
 |---|---|---|---|
+| Tore | 6791 k | 1.751 | 1.736 |
 | Tore | 6779 k | 1.749 | 1.733 |
+| Tore | 6779 k | 1.753 | 1.737 |
+| Tore | 6779 k | 1.754 | 1.737 |
+| Windowed GPT + GRU memory | 6774 k | 1.733 | 1.716 |
+| Windowed GPT + GRU memory | 6774 k | 1.739 | 1.722 |
+| Windowed GPT + GRU memory | 6774 k | 1.740 | 1.722 |
 | GPT, full context | 6378 k | 1.614 | 1.950 |
+| GPT, full context | 6378 k | 1.726 | 2.022 |
 | Inertial ablation | 6779 k | 1.774 | 1.760 |
 | GPT, windowed | 6378 k | 1.767 | 1.755 |
+| GPT, windowed | 6378 k | 1.763 | 1.752 |
+| GPT, windowed | 6378 k | 1.763 | 1.753 |
 
 By quarter of the sequence, at the training length (512 characters):
 
 | Model | Q1 | Q2 | Q3 | Q4 |
 |---|---|---|---|---|
+| Tore | 1.815 | 1.703 | 1.727 | 1.757 |
 | Tore | 1.815 | 1.700 | 1.728 | 1.754 |
+| Tore | 1.823 | 1.705 | 1.728 | 1.757 |
+| Tore | 1.821 | 1.703 | 1.729 | 1.761 |
+| Windowed GPT + GRU memory | 1.807 | 1.682 | 1.709 | 1.733 |
+| Windowed GPT + GRU memory | 1.813 | 1.689 | 1.713 | 1.741 |
+| Windowed GPT + GRU memory | 1.814 | 1.688 | 1.714 | 1.744 |
 | GPT, full context | 1.753 | 1.563 | 1.566 | 1.572 |
+| GPT, full context | 1.803 | 1.670 | 1.699 | 1.730 |
 | Inertial ablation | 1.821 | 1.730 | 1.754 | 1.789 |
 | GPT, windowed | 1.815 | 1.721 | 1.749 | 1.782 |
+| GPT, windowed | 1.814 | 1.718 | 1.743 | 1.777 |
+| GPT, windowed | 1.810 | 1.719 | 1.745 | 1.777 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 

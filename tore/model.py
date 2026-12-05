@@ -35,7 +35,7 @@ class ToreConfig:
     reset_plasma: bool = False  # True = "inertial" ablation (W restarts from w0 every block)
     out_norm: bool = True     # LayerNorm on the plasma after the gate
     gate_bias: float = -1.0   # initial bias of the confinement gate (negative = retention)
-    core: str = "torus"       # "torus" = the Tore loop; "gru" = classic recurrent memory (control)
+    core: str = "torus"       # "torus" = Tore v0 loop; "slots" = Tore v1; "gru" = classic recurrent memory (control)
 
 
 def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
@@ -152,6 +152,7 @@ class PlasmaCore(nn.Module):
         self.gate = nn.Linear(2 * d, d)             # confinement
         self.ln_out = nn.LayerNorm(d) if cfg.out_norm else nn.Identity()
         nn.init.constant_(self.gate.bias, cfg.gate_bias)
+        self.record, self.trace = False, []         # gate openings, for analysis
 
     def forward(self, W, tokens):
         tokens = self.ln_tok(tokens)
@@ -160,7 +161,59 @@ class PlasmaCore(nn.Module):
             h = h + self.mix(self.ln2(h))
             h = h + self.mlp(self.ln3(h))
             g = torch.sigmoid(self.gate(torch.cat([W, h], dim=-1)))
+            if self.record:
+                self.trace.append(g.detach().mean(-1))
             W = self.ln_out((1 - g) * W + g * h)
+        return W
+
+
+class SlotCore(nn.Module):
+    """Tore v1: slots compete for the tokens of a block, and a slot is rewritten only when its gate opens.
+
+    a[k, t] = softmax over the slots (plus a null slot) of q(W_k) . k(x_t)   competition for the input
+    u_k     = sum_t a[k, t] v(x_t) / sum_t a[k, t]                         what slot k won
+    g_k     = sigmoid(gate([W_k, u_k]) + c * mass_k)                       ONE number per slot
+    W_k     = (1 - g_k) W_k + g_k * norm(cand([W_k, u_k]))                 closed gate = state kept exactly
+
+    Differences from v0: tokens are shared out among slots instead of every slot reading everything;
+    the gate is all-or-none per slot instead of per dimension; nothing touches a slot whose gate is closed.
+    """
+
+    def __init__(self, cfg: ToreConfig):
+        super().__init__()
+        d = cfg.d_model
+        self.n_laps = cfg.n_laps
+        self.scale = d ** -0.5
+        self.ln_tok = nn.LayerNorm(d)
+        self.ln_mix = nn.LayerNorm(d)
+        self.mix = SelfAttention(d, cfg.n_head)      # slots see each other before competing
+        self.ln_w = nn.LayerNorm(d)
+        self.q = nn.Linear(d, d, bias=False)
+        self.k = nn.Linear(d, d, bias=False)
+        self.v = nn.Linear(d, d, bias=False)
+        self.null = nn.Parameter(torch.randn(1, 1, d) * 0.02)   # where tokens go when no slot wants them
+        self.cand = nn.Sequential(nn.Linear(2 * d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
+        self.ln_c = nn.LayerNorm(d)
+        self.gate = nn.Linear(2 * d, 1)
+        self.mass = nn.Parameter(torch.ones(()))
+        nn.init.constant_(self.gate.bias, cfg.gate_bias - 1.0)
+        self.record, self.trace = False, []
+
+    def forward(self, W, tokens):
+        x = self.ln_tok(tokens)
+        kx, vx = self.k(x), self.v(x)
+        null = self.null.expand(W.shape[0], -1, -1)
+        for _ in range(self.n_laps):
+            ctx = W + self.mix(self.ln_mix(W))
+            qs = self.q(self.ln_w(torch.cat([ctx, null], dim=1)))
+            a = torch.softmax(qs @ kx.transpose(1, 2) * self.scale, dim=1)[:, :-1]   # (B, K, tokens)
+            mass = a.sum(-1, keepdim=True)
+            u = (a @ vx) / (mass + 1e-6)
+            z = torch.cat([ctx, u], dim=-1)
+            g = torch.sigmoid(self.gate(z) + self.mass * mass)
+            if self.record:
+                self.trace.append(g.detach().squeeze(-1))
+            W = (1 - g) * W + g * self.ln_c(self.cand(z))
         return W
 
 
@@ -185,28 +238,38 @@ class Tore(nn.Module):
             self.ln_j = nn.LayerNorm(d)
         elif cfg.use_plasma:
             self.w0 = nn.Parameter(torch.randn(1, cfg.k_slots, d) * 0.02)
-            self.core = PlasmaCore(cfg)
+            self.core = SlotCore(cfg) if cfg.core == "slots" else PlasmaCore(cfg)
             self.ln_j = nn.LayerNorm(d)
 
     # --- plasma -----------------------------------------------------------
-    def run_plasma(self, x_low, W=None, tbptt: Optional[int] = None):
+    def run_plasma(self, x_low, W=None, tbptt: Optional[int] = None, hook=None):
         """Unrolls the recurrence. Returns (w_seq, W_final).
 
-        w_seq[:, b] = plasma readable by block b (depends only on blocks < b).
+        w_seq[:, b] = state readable by block b (depends only on blocks < b).
+        hook(b, state) -> state, if given, can read or replace the state just before block b reads it.
         """
         cfg = self.cfg
         B, T, d = x_low.shape
         nb = T // cfg.block
-        if cfg.core == "gru":
-            ends = self.gru(x_low)[0][:, cfg.block - 1::cfg.block]            # state after each block
-            mem = torch.cat([torch.zeros_like(ends[:, :1]), ends[:, :-1]], dim=1)  # block b reads blocks < b
-            return mem.reshape(B, nb, 2, d), ends[:, -1]
         xs = x_low.reshape(B, nb, cfg.block, d)
+        if cfg.core == "gru":
+            if hook is None:
+                ends = self.gru(x_low)[0][:, cfg.block - 1::cfg.block]            # state after each block
+                mem = torch.cat([torch.zeros_like(ends[:, :1]), ends[:, :-1]], dim=1)  # block b reads blocks < b
+                return mem.reshape(B, nb, 2, d), ends[:, -1]
+            h, states = x_low.new_zeros(B, 2, d), []
+            for b in range(nb):
+                h = hook(b, h)
+                states.append(h)
+                h = self.gru(xs[:, b], h.reshape(1, B, 2 * d).contiguous())[1].reshape(B, 2, d)
+            return torch.stack(states, dim=1), h
         w0 = self.w0.expand(B, -1, -1)
         if W is None:
             W = w0
         states = []
         for b in range(nb):
+            if hook is not None:
+                W = hook(b, W)
             states.append(W)
             base = w0 if cfg.reset_plasma else W
             W = self.core(base, xs[:, b])
@@ -232,17 +295,17 @@ class Tore(nn.Module):
         return F.binary_cross_entropy_with_logits(logits[:, 1:], tgt[:, 1:])
 
     # --- forward pass -----------------------------------------------------
-    def forward(self, idx, targets=None, W=None, tbptt: Optional[int] = None):
+    def forward(self, idx, targets=None, W=None, tbptt: Optional[int] = None, embeds=None, hook=None):
         cfg = self.cfg
         B, T = idx.shape
         assert T % cfg.block == 0, "T must be a multiple of cfg.block"
-        x = self.tok(idx)   # positions: RoPE inside the token attention
+        x = self.tok(idx) if embeds is None else embeds   # positions: RoPE inside the token attention
         mask = causal_mask(T, cfg.window, idx.device)
         for blk in self.low:
             x = blk(x, mask)
         w_seq, W_out = None, None
         if cfg.use_plasma:
-            w_seq, W_out = self.run_plasma(x, W, tbptt)
+            w_seq, W_out = self.run_plasma(x, W, tbptt, hook)
         for blk in self.high:
             x = blk(x, mask, w_seq)
         logits = self.head(self.ln_f(x))
@@ -268,6 +331,7 @@ def variants(extra_ref_layers: int = 1, **kw):
     return {
         "tore": ToreConfig(**kw),
         "inertial": ToreConfig(reset_plasma=True, **kw),              # decisive ablation
+        "tore_v1": ToreConfig(core="slots", **kw),                    # competitive slots, all-or-none gate
         "gru": ToreConfig(core="gru", **kw),                          # control: classic recurrent memory
         "gpt_windowed": ToreConfig(use_plasma=False, **ref),          # floor
         "gpt_full": ToreConfig(use_plasma=False, **{**ref, "window": None}),  # baseline

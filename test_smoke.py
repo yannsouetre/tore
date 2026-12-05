@@ -46,13 +46,14 @@ x, _ = s5_batch(2, 192)
 x2 = x.clone()
 x2[:, 0] = (x2[:, 0] + 1) % VOCAB
 res = {}
-for name in ("tore", "gru", "inertial", "gpt_windowed"):
+for name in ("tore", "tore_v1", "gru", "inertial", "gpt_windowed"):
     m = Tore(variants(**KW)[name]).eval()
     with torch.no_grad():
         res[name] = (m(x)[0][:, far:] - m(x2)[0][:, far:]).abs().max().item()
 print("long range (effect of token 0 beyond position %d):" % far, {k: f"{v:.1e}" for k, v in res.items()})
 assert res["tore"] > 0, "the plasma carries nothing"
 assert res["gru"] > 0, "the GRU memory carries nothing"
+assert res["tore_v1"] > 0, "the v1 plasma carries nothing"
 assert res["gpt_windowed"] == 0, "the windowed baseline sees too far"
 assert res["inertial"] == 0, "the inertial ablation keeps memory"
 print("all tests pass")

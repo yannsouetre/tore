@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAMES = {"tore": "Tore", "gpt_full": "GPT, full context", "inertial": "Inertial ablation",
-         "gpt_windowed": "GPT, windowed", "gru": "Windowed GPT + GRU memory"}
+         "gpt_windowed": "GPT, windowed", "gru": "Windowed GPT + GRU memory", "tore_v1": "Tore v1 (competitive slots)"}
 COLORS = {"tore": "#257de0", "gpt_full": "#f47230"}   # validated categorical slots 1 and 2
-ORDER = ["tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
+ORDER = ["tore_v1", "tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
 
 
 def load(folder):
@@ -122,6 +122,60 @@ def csv_best(folder):
     return out
 
 
+WS_ROWS = [
+    ("Behaviour", None),
+    ("Accuracy, delay of 32 tokens (trained)", ("by_delay", "32")),
+    ("Accuracy, delay of 128 tokens", ("by_delay", "128")),
+    ("Accuracy, delay of 256 tokens", ("by_delay", "256")),
+    ("Accuracy with 8 items to hold (trained on at most 6)", ("by_load", "8")),
+    ("Broadcast: unseen pairs of key and query type", ("broadcast_held_out",)),
+    ("Readout", None),
+    ("Stored values readable by a linear probe", ("readout",)),
+    ("Distractor values readable", ("readout_distractors",)),
+    ("Selectivity (1 = only useful content is kept)", ("selectivity",)),
+    ("Share of an item's content found in its best single slot", ("localisation_by_key",)),
+    ("Causal role", None),
+    ("Subspace swap: answer follows the donor", ("swap_subspace", "target_follows_donor")),
+    ("Subspace swap: other answers unchanged", ("swap_subspace", "others_unchanged")),
+    ("Single-slot swap: answer follows the donor", ("swap_best_slot", "target_follows_donor")),
+    ("Single-slot swap: other answers unchanged", ("swap_best_slot", "others_unchanged")),
+    ("Maintenance without refresh", None),
+    ("Injected state still drives answers after 128 tokens", ("injection_survival", "128", "follows_injected")),
+    ("Injected state still drives answers after 256 tokens", ("injection_survival", "256", "follows_injected")),
+    ("Ignition", None),
+    ("Width of the transition (share of the input range)", ("ignition_width",)),
+    ("All-or-none index (1 = stored or not, nothing between)", ("ignition_all_or_none",)),
+    ("Gate opening", None),
+    ("On useful pairs", ("gate", "useful_pairs")),
+    ("On distractor pairs only", ("gate", "distractor_pairs_only")),
+    ("On filler", ("gate", "filler_only")),
+]
+
+
+def workspace_table():
+    runs = {}
+    for r in load_any("workspace", "bind"):
+        runs.setdefault(r["variant"], []).append(r)
+    if not runs:
+        return None
+    cols = [v for v in ORDER if v in runs]
+    def get(r, path):
+        for k in path:
+            r = r.get(k) if isinstance(r, dict) else None
+        return r
+    out = ["| Measure | " + " | ".join(f"{NAMES[v]} ({len(runs[v])})" for v in cols) + " |", "|---|" + "---|" * len(cols)]
+    for label, path in WS_ROWS:
+        if path is None:
+            out.append(f"| **{label}** |" + " |" * len(cols))
+            continue
+        cells = []
+        for v in cols:
+            vals = [x for x in (get(r, path) for r in runs[v]) if x is not None]
+            cells.append(cell((st.mean(vals), min(vals), max(vals))) if vals else "n/a")
+        out.append(f"| {label} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def probes(folder):
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "runs", folder, "*_probe.json"))):
@@ -210,6 +264,14 @@ def main():
         md += ["## What sets the leak? One change at a time", "",
                "Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 6,000 steps unless "
                "stated). The last two columns are accuracies.", "", lt, ""]
+    ws = workspace_table()
+    if ws:
+        md += ["## Working-memory battery: does the state behave like a workspace?", "",
+               "Task and measures are described at the top of `workspace.py`. Key-value pairs are shown among "
+               "filler and distractors; after a delay longer than the reach of attention, queries ask for a value. "
+               "Chance is 0.06. The number of seeds is given after each model name; cells show the mean and, in "
+               "brackets, the lowest and highest seed. The full-context GPT has no persistent state, so only its "
+               "behaviour is measured.", "", ws, ""]
     budget = load("budget")
     if budget:
         md += ["## Three times the training budget (18,000 steps)", "",

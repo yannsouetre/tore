@@ -42,6 +42,20 @@ W = LayerNorm((1 - g) * W + g * h)
 
 **Causality.** The tokens of block b read `W_b`, which is built only from blocks < b. The token path stays parallel during training; only the plasma recurrence is sequential (T / block steps).
 
+## 2b. Tore v1 (5 December 2026)
+
+Built for the restated objective (structure of the state), after a GRU control beat v0 on language.
+
+```
+ctx = W + SelfAttn(W)                                  # slots see each other
+a[k, t] = softmax over slots (plus a null slot) of q(ctx_k) . k(x_t)     # slots compete for each token
+u_k = sum_t a[k, t] v(x_t) / sum_t a[k, t]             # what slot k won
+g_k = sigmoid(Linear([ctx_k, u_k]) + c * mass_k)       # ONE number per slot
+W_k = (1 - g_k) W_k + g_k * LayerNorm(MLP([ctx_k, u_k]))
+```
+
+Differences from v0: tokens are shared out among slots instead of every slot reading everything; the gate is a single number per slot, so storage in a slot is all-or-none; a slot whose gate is closed is kept exactly, with no normalisation applied to it. Code: `SlotCore` in `tore/model.py`, variant `tore_v1`. No results yet.
+
 ## 3. Tokamak correspondence
 
 | Tokamak | Tore | Code |
