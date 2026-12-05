@@ -36,6 +36,7 @@ class ToreConfig:
     out_norm: bool = True     # LayerNorm on the plasma after the gate
     gate_bias: float = -1.0   # initial bias of the confinement gate (negative = retention)
     core: str = "torus"       # "torus" = Tore v0 loop; "slots" = Tore v1; "gru" = classic recurrent memory (control)
+    slot_id: bool = False     # v1 only: a fixed learned identity per slot, to stop slots from collapsing together
 
 
 def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
@@ -196,6 +197,7 @@ class SlotCore(nn.Module):
         self.ln_c = nn.LayerNorm(d)
         self.gate = nn.Linear(2 * d, 1)
         self.mass = nn.Parameter(torch.ones(()))
+        self.slot_id = nn.Parameter(torch.randn(1, cfg.k_slots, d) * 0.5) if cfg.slot_id else None
         nn.init.constant_(self.gate.bias, cfg.gate_bias - 1.0)
         self.record, self.trace = False, []
 
@@ -205,6 +207,8 @@ class SlotCore(nn.Module):
         null = self.null.expand(W.shape[0], -1, -1)
         for _ in range(self.n_laps):
             ctx = W + self.mix(self.ln_mix(W))
+            if self.slot_id is not None:
+                ctx = ctx + self.slot_id            # identity is not stored in the state, so a write cannot erase it
             qs = self.q(self.ln_w(torch.cat([ctx, null], dim=1)))
             a = torch.softmax(qs @ kx.transpose(1, 2) * self.scale, dim=1)[:, :-1]   # (B, K, tokens)
             mass = a.sum(-1, keepdim=True)
@@ -332,6 +336,7 @@ def variants(extra_ref_layers: int = 1, **kw):
         "tore": ToreConfig(**kw),
         "inertial": ToreConfig(reset_plasma=True, **kw),              # decisive ablation
         "tore_v1": ToreConfig(core="slots", **kw),                    # competitive slots, all-or-none gate
+        "tore_v1b": ToreConfig(core="slots", slot_id=True, **kw),     # v1 + slot identities
         "gru": ToreConfig(core="gru", **kw),                          # control: classic recurrent memory
         "gpt_windowed": ToreConfig(use_plasma=False, **ref),          # floor
         "gpt_full": ToreConfig(use_plasma=False, **{**ref, "window": None}),  # baseline

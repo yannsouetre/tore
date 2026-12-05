@@ -66,6 +66,11 @@ SUITES = {
     # Objective 2: does the persistent state behave like a workspace? (workspace.py, about 30 minutes a run)
     "workspace": [(f"--out runs/workspace --variant {v} --seed {s}", "workspace")
                   for s in (0, 1, 2) for v in ("tore_v1", "tore", "gru", "gpt_full")],
+    # Does a fixed identity per slot stop the slots from collapsing together? More seeds for v1 and the GRU.
+    "workspace2": [(f"--out runs/workspace --variant tore_v1b --seed {s}", "workspace") for s in range(5)]
+                  + [(f"--out runs/workspace --variant {v} --seed {s}", "workspace") for s in (3, 4) for v in ("tore_v1", "gru")],
+    # Tore v1 on language: objective 1, against the runs already made on enwik8.
+    "v1_language": [(f"{LANG_L} --variant {v} --seed {s}", False) for s in (0, 1) for v in ("tore_v1b", "tore_v1")],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -111,7 +116,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     if "language" in a.suites and not os.path.exists(TEXT):
         urllib.request.urlretrieve(TEXT_URL, TEXT)
-    if ("language_large" in a.suites or "decisive" in a.suites) and not os.path.exists(ENWIK8):
+    if any(s in a.suites for s in ("language_large", "decisive", "v1_language")) and not os.path.exists(ENWIK8):
         urllib.request.urlretrieve(ENWIK8_URL, ENWIK8 + ".zip")
         with zipfile.ZipFile(ENWIK8 + ".zip") as z:
             z.extract("enwik8", "data")

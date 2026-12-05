@@ -184,7 +184,7 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
       <p>Models of about 6.5 million parameters predict the next byte of 100 MB of Wikipedia. Long context matters there. Tore, which sees only the last few dozen bytes but keeps its plasma, beats a GPT with the same short view on all three seeds. The lead is small, and it appears only once the plasma has something in it.</p>
     </div>
     <div>
-      <p>A control settles what that is worth: replace the Tore loop with a GRU, a recurrent memory from 2014, and the model does better than Tore on all three seeds. For carrying information, the tokamak-specific parts add nothing. The project now asks a different question: whether the persistent state has the structure of a workspace that is maintained rather than recomputed. A new version and a battery of tests are built for it; they have no results yet.</p>
+      <p>A control settles what that is worth: replace the Tore loop with a GRU, a recurrent memory from 2014, and the model does better than Tore on all three seeds. For carrying information, the tokamak-specific parts add nothing. The project now asks a different question: whether the persistent state has the structure of a workspace that is maintained rather than recomputed. A new version, Tore v1, and a battery of working-memory tests were built for it. In its best run Tore v1 sorts eight items into eight slots on its own, one item per slot, and replacing one slot changes one answer and no other; the GRU memory, at equal accuracy, cannot be edited that way. But Tore v1 is fragile: in one run out of three its slots never separate. Tests on language are still to come.</p>
     </div>
   </div>
 </section>

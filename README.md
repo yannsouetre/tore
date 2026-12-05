@@ -133,10 +133,31 @@ Earlier and smaller tests on Shakespeare showed no gain, and could not have show
 
 Since 5 December 2026 the aim is different: (1) performance must not degrade against a classic GPT, and (2) the persistent state should show an identifiable structure, with something a classic GPT's internal workspace does not have. The underlying question is whether a workspace can be *maintained*, rather than recomputed at every pass as in published looped transformers. No claim about consciousness is made or can be tested; only functional properties are measured.
 
-Two things were built for this, and have not produced results yet:
+Two things were built for this:
 
 - **Tore v1** (`tore_v1`): slots compete for the incoming tokens, and each slot has a single all-or-none gate. A slot whose gate is closed is kept exactly as it is.
-- **A working-memory battery** (`workspace.py`): key-value pairs to hold across a delay, with distractors, and measures of readout, structure across slots, selectivity, causal role, maintenance without refresh, ignition and broadcast. It is run on Tore v0, Tore v1, the GRU control and a full-context GPT.
+- **A working-memory battery** (`workspace.py`): key-value pairs to hold across a delay, among distractors, with measures of readout, structure across slots, selectivity, causal editing, maintenance without refresh, ignition and broadcast.
+
+### First results of the battery
+
+Three seeds per model, 8,000 steps, about 320,000 parameters. Chance is 0.06. Cells show the mean and, in brackets, the lowest and highest seed.
+
+| Measure | Tore v1 | Windowed GPT + GRU memory | GPT, full context | Tore v0 |
+|---|---|---|---|---|
+| Accuracy after the trained delay | 0.84 (0.63–1.00) | 0.52 (0.06–0.86) | 1.00 | 0.06 |
+| Accuracy after a delay of 256 tokens | 0.84 (0.63–1.00) | 0.51 (0.06–0.85) | 0.77 (0.65–0.84) | 0.06 |
+| Accuracy with 8 items to hold (trained on at most 6) | 0.69 (0.29–1.00) | 0.30 (0.06–0.51) | 1.00 | 0.06 |
+| Editing one item in the state: its answer follows | 0.61 (0.08–1.00) | 0.30 (0.06–0.69) | no state | 0.07 |
+| Editing one item: the other answers are unchanged | 0.78 (0.49–1.00) | 0.38 (0.06–0.70) | no state | 0.06 |
+
+- **Tore v0 never learns the task.** Tore v1 does on every seed, more or less completely.
+- **In its best seed, Tore v1 builds a clean store on its own**: each of the 8 keys ends up in exactly one of the 8 slots, every value can be read back, and replacing one slot changes that item's answer and no other (1.00 and 1.00). It holds 8 items although it was trained on at most 6, and nothing is lost after 256 tokens.
+- **At equal accuracy the GRU's memory is entangled.** Tore v1 at 0.89 and the GRU at 0.86: editing one item moves the answer 75% of the time for Tore v1 and 15% for the GRU.
+- **Tore v1 is fragile across seeds.** In one seed out of three the slots never differentiate: all hold the same thing, and the model keeps about one item. In another, three keys share two slots. Accuracy follows directly from how well the slots separate.
+- **Not distinctive.** Holding content for 256 tokens without refresh, ignoring distractors and the sharp input threshold are found in the GRU control too, when it learns.
+- **Failed for every model**: using a stored value with a query type never seen for that key (at most 0.53, and 0.26 for the full-context GPT).
+
+A variant with a fixed identity per slot (`tore_v1b`), meant to stop the slots from collapsing together, is written and untested.
 
 ## What the results do not show
 
@@ -145,7 +166,8 @@ Two things were built for this, and have not produced results yet:
 - The GPT baselines were not tuned, and they are matched in parameters, not in compute.
 - Runs were stopped at a fixed number of steps, not at convergence.
 - On language, a GRU memory does better than Tore.
-- Tore v1 and the working-memory battery have no results yet.
+- The working-memory task is synthetic and the models are tiny. Tore v1 has not been tested on language.
+- A store with one item per slot is what slot-based memories are designed to produce; such memories exist in the literature. Nothing here bears on consciousness.
 - The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
 - Related architectures already exist: recurrent and looped transformers, persistent latent memories. They are listed in [`docs/SPEC.md`](docs/SPEC.md#8-related-work-2026). What is new here, if anything, is the assembly: a readable plasma as a training objective, and confinement time as a metric.
 
@@ -159,7 +181,7 @@ python probe.py runs/z5_tore_s0 --T 256                      # confinement time
 python tools/make_results.py                                 # rebuilds the tables, the figure and the page
 ```
 
-Variants: `tore` (v0), `tore_v1` (competitive slots), `inertial` (plasma reset at every block), `gru` (classic recurrent memory, a control), `gpt_windowed`, `gpt_full`.
+Variants: `tore` (v0), `tore_v1` (competitive slots), `tore_v1b` (v1 with slot identities), `inertial` (plasma reset at every block), `gru` (classic recurrent memory, a control), `gpt_windowed`, `gpt_full`.
 Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations), `text:<file>` (next-character prediction) and `bytes:<file>` (next-byte prediction, for large corpora).
 
 ### Larger experiments on a free GPU
@@ -172,7 +194,9 @@ python experiments.py leak --device cuda --jobs 2    # what sets the leak of the
 python experiments.py budget --device cuda --jobs 2  # Tore against the GPT at three times the budget
 python experiments.py language_large --device cuda   # language on 100 MB of Wikipedia (done)
 python experiments.py decisive --device cuda         # seeds and the GRU control on language (done)
-python experiments.py workspace --device cuda --jobs 3  # the working-memory battery
+python experiments.py workspace --device cuda --jobs 3  # the working-memory battery (done)
+python experiments.py workspace2 --device cuda --jobs 3 # slot identities, more seeds
+python experiments.py v1_language --device cuda        # Tore v1 on enwik8
 ```
 
 ## Repository layout

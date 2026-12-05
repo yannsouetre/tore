@@ -70,6 +70,39 @@ Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 
 | Three times the training budget | 162.2 tokens | 0.2% | 3.5% | 0.99 | 0.97 |
 | Three times the budget, width 128 and 16 slots | 216.8 tokens | 0.0% | 0.9% | 1.00 | 1.00 |
 
+## Working-memory battery: does the state behave like a workspace?
+
+Task and measures are described at the top of `workspace.py`. Key-value pairs are shown among filler and distractors; after a delay longer than the reach of attention, queries ask for a value. Chance is 0.06. The number of seeds is given after each model name; cells show the mean and, in brackets, the lowest and highest seed. The full-context GPT has no persistent state, so only its behaviour is measured.
+
+| Measure | Tore v1 (competitive slots) (3) | Tore (3) | Windowed GPT + GRU memory (3) | GPT, full context (3) |
+|---|---|---|---|---|
+| **Behaviour** | | | | |
+| Accuracy, delay of 32 tokens (trained) | 0.84 (0.63–1.00) | 0.06 | 0.52 (0.06–0.86) | 1.00 |
+| Accuracy, delay of 128 tokens | 0.84 (0.63–1.00) | 0.06 | 0.51 (0.06–0.85) | 1.00 |
+| Accuracy, delay of 256 tokens | 0.84 (0.63–1.00) | 0.06 | 0.51 (0.06–0.85) | 0.77 (0.65–0.84) |
+| Accuracy with 8 items to hold (trained on at most 6) | 0.69 (0.29–1.00) | 0.06 (0.06–0.07) | 0.30 (0.06–0.51) | 1.00 |
+| Broadcast: unseen pairs of key and query type | 0.32 (0.22–0.53) | 0.06 (0.06–0.07) | 0.10 (0.06–0.18) | 0.26 (0.21–0.35) |
+| **Readout** | | | | |
+| Stored values readable by a linear probe | 0.76 (0.43–1.00) | 0.06 | 0.44 (0.07–0.73) | n/a |
+| Distractor values readable | 0.07 (0.06–0.07) | 0.07 (0.06–0.07) | 0.07 (0.06–0.08) | n/a |
+| Selectivity (1 = only useful content is kept) | 1.00 (0.99–1.00) | n/a | 0.99 (0.97–1.00) | n/a |
+| Share of an item's content found in its best single slot | 0.83 (0.51–1.00) | n/a | 0.95 (0.90–1.00) | n/a |
+| **Causal role** | | | | |
+| Subspace swap: answer follows the donor | 0.57 (0.02–1.00) | 0.07 (0.06–0.07) | 0.30 (0.06–0.69) | n/a |
+| Subspace swap: other answers unchanged | 0.79 (0.53–1.00) | 0.06 | 0.38 (0.06–0.70) | n/a |
+| Single-slot swap: answer follows the donor | 0.61 (0.08–1.00) | 0.07 (0.06–0.07) | n/a | n/a |
+| Single-slot swap: other answers unchanged | 0.78 (0.49–1.00) | 0.06 | n/a | n/a |
+| **Maintenance without refresh** | | | | |
+| Injected state still drives answers after 128 tokens | 0.72 (0.56–0.88) | 0.06 | 0.51 (0.06–0.86) | n/a |
+| Injected state still drives answers after 256 tokens | 0.73 (0.58–0.88) | 0.06 (0.06–0.07) | 0.51 (0.07–0.85) | n/a |
+| **Ignition** | | | | |
+| Width of the transition (share of the input range) | 0.23 (0.20–0.30) | 0.00 | 0.13 (0.00–0.30) | n/a |
+| All-or-none index (1 = stored or not, nothing between) | 0.83 (0.75–0.88) | 1.00 | 0.83 (0.74–1.00) | n/a |
+| **Gate opening** | | | | |
+| On useful pairs | 0.56 (0.30–0.80) | 0.25 (0.24–0.27) | n/a | n/a |
+| On distractor pairs only | 0.27 (0.19–0.42) | 0.25 (0.24–0.27) | n/a | n/a |
+| On filler | 0.12 (0.09–0.18) | 0.25 (0.23–0.27) | n/a | n/a |
+
 ## Three times the training budget (18,000 steps)
 
 Same task and models as the main experiment, trained three times longer.

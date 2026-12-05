@@ -293,7 +293,7 @@ def main():
     a = ap.parse_args()
     device = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
     torch.manual_seed(a.seed)
-    laps = a.n_laps or (1 if a.variant == "tore_v1" else 2)
+    laps = a.n_laps or (1 if a.variant.startswith("tore_v1") else 2)
     cfg = variants(vocab_size=VOCAB, d_model=a.d_model, n_head=4, n_low=2, n_high=2, k_slots=a.k_slots,
                    n_laps=laps, block=BLOCK, window=BLOCK)[a.variant]
     model = Tore(cfg).to(device)

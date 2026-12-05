@@ -46,7 +46,7 @@ x, _ = s5_batch(2, 192)
 x2 = x.clone()
 x2[:, 0] = (x2[:, 0] + 1) % VOCAB
 res = {}
-for name in ("tore", "tore_v1", "gru", "inertial", "gpt_windowed"):
+for name in ("tore", "tore_v1", "tore_v1b", "gru", "inertial", "gpt_windowed"):
     m = Tore(variants(**KW)[name]).eval()
     with torch.no_grad():
         res[name] = (m(x)[0][:, far:] - m(x2)[0][:, far:]).abs().max().item()

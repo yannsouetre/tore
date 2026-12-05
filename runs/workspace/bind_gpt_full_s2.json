@@ -1,0 +1,70 @@
+{
+ "task": "bind",
+ "variant": "gpt_full",
+ "seed": 2,
+ "steps": 8000,
+ "device": "cuda",
+ "params": 302080,
+ "seconds": 345,
+ "args": {
+  "variant": "gpt_full",
+  "seed": 2,
+  "steps": 8000,
+  "bsz": 64,
+  "lr": 0.001,
+  "d_model": 64,
+  "k_slots": 8,
+  "n_laps": 0,
+  "n_eval": 8192,
+  "out": "runs/workspace",
+  "device": "cuda"
+ },
+ "config": {
+  "vocab_size": 50,
+  "d_model": 64,
+  "n_head": 4,
+  "n_low": 3,
+  "n_high": 3,
+  "k_slots": 8,
+  "n_laps": 2,
+  "block": 8,
+  "window": null,
+  "horizon": 16,
+  "lambda_j": 0.0,
+  "use_plasma": false,
+  "reset_plasma": false,
+  "out_norm": true,
+  "gate_bias": -1.0,
+  "core": "torus"
+ },
+ "chance": 0.0625,
+ "accuracy": 1.0,
+ "by_delay": {
+  "32": 1.0,
+  "64": 1.0,
+  "128": 0.9999,
+  "256": 0.841
+ },
+ "by_load": {
+  "1": 1.0,
+  "2": 1.0,
+  "3": 1.0,
+  "4": 1.0,
+  "5": 1.0,
+  "6": 1.0,
+  "7": 1.0,
+  "8": 1.0
+ },
+ "by_order_at_full_load": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "broadcast_held_out": 0.2296,
+ "broadcast_trained": 1.0
+}

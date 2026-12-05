@@ -1,0 +1,146 @@
+{
+ "task": "bind",
+ "variant": "gru",
+ "seed": 0,
+ "steps": 8000,
+ "device": "cuda",
+ "params": 310528,
+ "seconds": 484,
+ "args": {
+  "variant": "gru",
+  "seed": 0,
+  "steps": 8000,
+  "bsz": 64,
+  "lr": 0.001,
+  "d_model": 64,
+  "k_slots": 8,
+  "n_laps": 0,
+  "n_eval": 8192,
+  "out": "runs/workspace",
+  "device": "cuda"
+ },
+ "config": {
+  "vocab_size": 50,
+  "d_model": 64,
+  "n_head": 4,
+  "n_low": 2,
+  "n_high": 2,
+  "k_slots": 8,
+  "n_laps": 2,
+  "block": 8,
+  "window": 8,
+  "horizon": 16,
+  "lambda_j": 0.0,
+  "use_plasma": true,
+  "reset_plasma": false,
+  "out_norm": true,
+  "gate_bias": -1.0,
+  "core": "gru"
+ },
+ "chance": 0.0625,
+ "accuracy": 0.0655,
+ "by_delay": {
+  "32": 0.0649,
+  "64": 0.0669,
+  "128": 0.0594,
+  "256": 0.0627
+ },
+ "by_load": {
+  "1": 0.0627,
+  "2": 0.0624,
+  "3": 0.0633,
+  "4": 0.0626,
+  "5": 0.0652,
+  "6": 0.0625,
+  "7": 0.0605,
+  "8": 0.063
+ },
+ "by_order_at_full_load": [
+  0.0663,
+  0.0545,
+  0.0631,
+  0.0666,
+  0.0584,
+  0.0654,
+  0.0563,
+  0.0658
+ ],
+ "broadcast_held_out": 0.0602,
+ "broadcast_trained": 0.0593,
+ "readout": 0.0658,
+ "readout_distractors": 0.0658,
+ "selectivity": null,
+ "slot_by_key": [
+  [
+   0.0691,
+   0.0667,
+   0.0692,
+   0.0738,
+   0.0794,
+   0.0656,
+   0.0771,
+   0.0582
+  ],
+  [
+   0.0586,
+   0.0673,
+   0.0681,
+   0.0636,
+   0.0701,
+   0.0678,
+   0.0649,
+   0.0577
+  ]
+ ],
+ "slot_by_order": [
+  [
+   0.0667,
+   0.0643,
+   0.0608,
+   0.0615
+  ],
+  [
+   0.0615,
+   0.0634,
+   0.0699,
+   0.0717
+  ]
+ ],
+ "localisation_by_key": null,
+ "localisation_by_order": null,
+ "swap_subspace": {
+  "target_follows_donor": 0.0623,
+  "target_keeps_own": 0.0668,
+  "others_unchanged": 0.0645
+ },
+ "swap_whole_state": 0.062,
+ "injection_survival": {
+  "32": {
+   "follows_injected": 0.0572,
+   "keeps_own": 0.0607
+  },
+  "128": {
+   "follows_injected": 0.0627,
+   "keeps_own": 0.0605
+  },
+  "256": {
+   "follows_injected": 0.0662,
+   "keeps_own": 0.0622
+  }
+ },
+ "ignition_curve": [
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668,
+  0.0668
+ ],
+ "ignition_width": 0.0,
+ "ignition_all_or_none": 1.0
+}

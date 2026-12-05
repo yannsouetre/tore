@@ -6,6 +6,16 @@ Copyright (c) 2026 Yann Souetre. CC BY 4.0. Read this file, [SPEC.md](SPEC.md) a
 
 Done: model v0 with four variants and a GRU control, three tasks (running sum, S5, text or bytes), training with evaluation by position and by length, confinement probes, a resumable experiment runner, a Colab notebook that keeps results on Google Drive, README, presentation page, results file, licenses. All numbers are in [RESULTS.md](RESULTS.md).
 
+## Working-memory battery: what it showed (5 December 2026, three seeds, 8,000 steps)
+
+- Tore v0 never learns the task (chance on three seeds). It is abandoned for objective 2.
+- Tore v1: accuracy 1.00, 0.89 and 0.63. GRU control: 0.86, 0.63 and 0.07. Full-context GPT: 1.00, falling to 0.77 after a delay of 256 tokens.
+- Best Tore v1 seed: a perfect one-key-one-slot store (the slot-by-key readout is a permutation matrix), all values readable, single-slot and subspace swaps at 1.00 with all other answers intact, 8 items held although trained on at most 6, no loss after 256 tokens, gate 0.58 on useful pairs, 0.19 on distractors, 0.09 on filler.
+- Accuracy tracks slot separation: in the 0.89 seed three keys share two slots; in the 0.63 seed all slots hold the same thing and the model keeps about one item (slot collapse).
+- At matched accuracy (Tore v1 0.89, GRU 0.86): editing one item moves the answer 75% of the time for Tore v1 (others intact 84%), 15% for the GRU (others intact 70%). The GRU's code is entangled.
+- Not distinctive, found in the GRU too: maintenance over 256 tokens without refresh, selectivity against distractors (about 1.0 for both), sharp input threshold (width 0.1 to 0.3 for both).
+- Broadcast to unseen pairs of key and query type failed for every model (Tore v1 0.32, GRU 0.10, full-context GPT 0.26).
+
 ## Objectives (restated on 5 December 2026)
 
 The aim is not a performance gain as such.
@@ -53,19 +63,18 @@ Rule of the project: say as soon as it looks pointless. As of 5 December 2026, a
 - **The stop criteria set earlier gave: 1 not met** (the lead over the windowed GPT is real), **2 met** (the GRU does better), **3 met** (more slots do not raise the recovered share).
 - The objectives were restated the same day: performance is no longer the aim, the structure of the state is. Under that aim the GRU result is a reference to beat or to learn from, not a reason to stop. But the argument "it works better" is gone, and any structural claim must be shown against the GRU control too.
 - The remaining opening is narrow and specific: published looped transformers recompute their workspace at every pass. A workspace that is maintained, with content that can be read, edited, and that survives without refresh, has not been shown. The working-memory battery measures exactly that, on small models and a synthetic task.
-- Honest odds: the battery will very likely show maintenance and causal use for every model with a state, the GRU included, because the task requires it. The interesting outcomes are narrower: a slot structure in which each item sits in one place and can be edited alone, and all-or-none storage. If the GRU control shows the same properties as Tore v1, the tokamak design has no distinctive structure either, and the project should stop or be reduced to a write-up.
+- **After the battery: continue.** Tore v1 shows a structure the GRU control lacks: items localised in single slots, and edits to one slot that change one answer and leave the others intact. This is the first result of the project that the control does not reproduce.
+- What tempers it: only one seed in three gives the clean store; maintenance, selectivity and the sharp threshold are not distinctive; broadcast failed everywhere; the task is synthetic; a store with one item per slot is what slot-based memories (slot attention, memory networks) are designed to produce, so this is a clean reproduction of a known kind of structure inside a language model, not a new one. Nothing here bears on consciousness.
 
-**Stop if**, on the working-memory battery, Tore v1 shows nothing the GRU control does not also show (same readout, same causal editing, same ignition profile), or if Tore v1 fails the task where the GRU succeeds.
+**Stop if** slot identities do not make the clean store reliable across seeds, or if on language Tore v1 is clearly worse than the windowed GPT with a GRU memory and shows no slot structure.
 
-**Continue if** Tore v1 shows a structure the GRU lacks: items localised in single slots, single-slot edits that change one answer and leave the others intact, a gate that opens on useful content and stays shut on filler and distractors.
+**Continue if** the clean store becomes reliable, and something of it survives on text.
 
 ## Next steps, in order
 
-1. **The working-memory battery** (`experiments.py workspace`, prepared, Colab, about three hours): Tore v1, Tore v0, the GRU control and a full-context GPT, three seeds each.
-
-   Pilot on CPU (one seed, 1,600 steps instead of 8,000, small evaluation sample; files in `runs/workspace_pilot/`). Tore v1 learns the task (accuracy 0.98) and shows: no loss across delays up to 256 tokens (0.97, trained on 32 and 64); an injected state still drives 88% of the answers after 256 tokens without refresh; distractor values unreadable (selectivity 1.0); gate opening 0.43 on useful pairs, 0.16 on distractors, 0.07 on filler; a sharp input threshold (accuracy 0.17 at 70% input strength, 0.79 at 80%); slots addressed by key rather than by order, each key in one or two preferred slots; single-slot edits that change the target answer 40% of the time and leave 91% of the other answers intact; 0.64 on unseen pairs of key and query type (chance 0.06). The GRU control was still at chance after 1,600 steps. None of this is established before the full runs: one seed, short training, and part of it is built in (a closed gate keeps a slot exactly) rather than emergent.
-2. Read the battery against the stop and continue criteria above.
-3. If it continues: adapt the Jacobian lens to the plasma, objective 1 (full attention plus plasma, with part of the context hidden at random in training), then language.
+1. **Make the clean store reliable** (`experiments.py workspace2`, prepared, Colab): Tore v1b adds a fixed learned identity per slot so that slots cannot collapse together; five seeds, plus two more seeds of Tore v1 and of the GRU. Tore v1b is untested beyond the smoke tests.
+2. **Tore v1 on language** (`experiments.py v1_language`, prepared, Colab): enwik8, same setting as the earlier runs, to compare with the windowed GPT (1.764), Tore v0 (1.752) and the GRU control (1.737).
+3. If both hold: more keys than slots (competition and eviction), the lens adapted to the plasma, then objective 1 with full attention.
 
 ## Decisions pending
 
