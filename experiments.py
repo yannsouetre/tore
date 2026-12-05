@@ -5,7 +5,8 @@ Copyright (c) 2026 Yann Souetre. MIT License.
 Examples:
   python experiments.py language                      # small language test, CPU is enough
   python experiments.py leak --jobs 2                 # what sets the base leak of the plasma?
-  python experiments.py language_large --device cuda  # needs a GPU (free Colab T4 is fine)
+  python experiments.py language_large --device cuda  # needs a GPU (a Colab T4 is fine)
+  python experiments.py decisive --device cuda        # seeds and the GRU control on language
 """
 import argparse
 import os
@@ -50,6 +51,17 @@ SUITES = {
     "budget": [(f"{BUDGET} --variant tore --seed {s} --save", True) for s in (1, 2)]
               + [(f"{BUDGET} --variant gpt_full --seed {s}", False) for s in (1, 2)]
               + [(f"{Z5} --name long_d128_k16 --steps 18000 --d_model 128 --k_slots 16", True)],
+    # Is the small gain on language real, and does the Tore design beat a classic recurrent memory?
+    # Ordered so that the most informative runs come first.
+    "decisive": [(f"{LANG_L} --variant gru", False),
+                 (f"{LANG_L} --variant tore --seed 1", False),
+                 (f"{LANG_L} --variant gpt_windowed --seed 1", False),
+                 (f"{LANG_L} --variant gru --seed 1", False),
+                 (f"{LANG_L} --variant gpt_full --seed 1", False),
+                 (f"{LANG_L} --variant tore --seed 2", False),
+                 (f"{LANG_L} --variant gpt_windowed --seed 2", False),
+                 (f"{LANG_L} --variant gru --seed 2", False),
+                 (f"{LANG_L} --variant tore --name k64 --k_slots 64", False)],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -88,7 +100,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     if "language" in a.suites and not os.path.exists(TEXT):
         urllib.request.urlretrieve(TEXT_URL, TEXT)
-    if "language_large" in a.suites and not os.path.exists(ENWIK8):
+    if ("language_large" in a.suites or "decisive" in a.suites) and not os.path.exists(ENWIK8):
         urllib.request.urlretrieve(ENWIK8_URL, ENWIK8 + ".zip")
         with zipfile.ZipFile(ENWIK8 + ".zip") as z:
             z.extract("enwik8", "data")

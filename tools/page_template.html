@@ -163,7 +163,7 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
       <p>Tore's advantage over chance halves after about 95 tokens. It leaks about 5% per block of 8 tokens inside the training length, then 12% to 19% per block beyond it. The gate is not the cause: it stays mostly closed and steady at every position.</p>
       <p>The plasma works, but we cannot read it yet. A probe recovers the first token of the sequence from the plasma dozens of tokens later, so information does persist. No probe we tried recovers the running sum itself. The design includes a readability loss for exactly this reason; it has not been switched on yet.</p>
       <p>Training on mixed lengths, from 32 to 128 tokens, pushes the curve further out for Tore and does nothing for the GPT. The base leak of about 5% per block remains, and it is what sets the confinement time.</p>
-      <p>What sets that leak is mostly training time. With three times the training budget, the leak inside the training length nearly disappears (0.2% per block) and the confinement time rises from about 90 to about 160 tokens, on one seed. A wider model or more slots help too. The GPT has not yet been given the same budget, so that comparison is still open.</p>
+      <p>What sets that leak is mostly training time. With three times the training budget, the leak inside the training length nearly disappears (0.2% per block) and the confinement time rises from about 90 to about 160 tokens, on one seed. A wider model and more slots help too. Given the same long training, a GPT is as good as Tore inside the training length and collapses beyond it, where Tore carries on. That is what recurrence is known to buy: it confirms the plasma works as a persistent state, it is not a new finding.</p>
     </div>
     <div class="limits">
       <h3>What this does not show</h3>
@@ -178,13 +178,13 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);font-family:var(--di
 </section>
 
 <section id="language">
-  <h2>And on language? Not yet</h2>
+  <h2>And on language? A small gain</h2>
   <div class="split">
     <div>
-      <p>We ran the same four models on Shakespeare, character by character. Tore is slightly ahead of its own ablation, so persistence helps a little, but a windowed GPT that spends the same parameters on two more layers does better. On language there is no gain so far.</p>
+      <p>Four models of about 6.5 million parameters predict the next byte of 100 MB of Wikipedia. Long context matters there: a GPT that sees all 512 bytes beats one that only sees the last few dozen by 0.15 bits per byte. Tore, which also sees only the last few dozen but keeps its plasma, recovers about 11% of that gap.</p>
     </div>
     <div>
-      <p>That first test could not have shown one: even a GPT that sees the whole text did no better than one that sees only the last few dozen characters, so there was nothing to win from long-range memory. The next test uses larger models, a much larger corpus (100 MB of Wikipedia) and a short attention window, where memory can matter.</p>
+      <p>The lead is absent at the start of each text, when the plasma is still empty, and present afterwards, as one expects from a memory. It is small, and it rests on one seed. The next runs add seeds and a control with a classic recurrent memory: if that control does as well, the tokamak design adds nothing.</p>
     </div>
   </div>
 </section>

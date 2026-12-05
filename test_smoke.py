@@ -35,7 +35,7 @@ for name, cfg in variants(**KW).items():
     _, out = model(x, y, tbptt=4)
     out["loss"].backward()
     n = sum(p.numel() for p in model.parameters())
-    if cfg.use_plasma:
+    if cfg.use_plasma and cfg.core == "torus":
         assert model.w0.grad is not None and model.w0.grad.abs().sum() > 0, name
         assert model.core.gate.weight.grad.abs().sum() > 0, name
     print(f"ok  {name:12s} params={n/1e3:.0f}k  loss={out['loss'].item():.3f}  leak={leak:.1e}")
@@ -46,12 +46,13 @@ x, _ = s5_batch(2, 192)
 x2 = x.clone()
 x2[:, 0] = (x2[:, 0] + 1) % VOCAB
 res = {}
-for name in ("tore", "inertial", "gpt_windowed"):
+for name in ("tore", "gru", "inertial", "gpt_windowed"):
     m = Tore(variants(**KW)[name]).eval()
     with torch.no_grad():
         res[name] = (m(x)[0][:, far:] - m(x2)[0][:, far:]).abs().max().item()
 print("long range (effect of token 0 beyond position %d):" % far, {k: f"{v:.1e}" for k, v in res.items()})
 assert res["tore"] > 0, "the plasma carries nothing"
+assert res["gru"] > 0, "the GRU memory carries nothing"
 assert res["gpt_windowed"] == 0, "the windowed baseline sees too far"
 assert res["inertial"] == 0, "the inertial ablation keeps memory"
 print("all tests pass")

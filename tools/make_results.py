@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAMES = {"tore": "Tore", "gpt_full": "GPT, full context", "inertial": "Inertial ablation",
-         "gpt_windowed": "GPT, windowed"}
+         "gpt_windowed": "GPT, windowed", "gru": "Windowed GPT + GRU memory"}
 COLORS = {"tore": "#257de0", "gpt_full": "#f47230"}   # validated categorical slots 1 and 2
-ORDER = ["tore", "gpt_full", "inertial", "gpt_windowed"]
+ORDER = ["tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
 
 
 def load(folder):

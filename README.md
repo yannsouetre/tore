@@ -4,7 +4,7 @@
 
 A GPT thinks in brief shots: it computes one token, freezes what it computed, and starts again. Tore adds a loop that sustains a latent state from one block of tokens to the next, the way a tokamak sustains a plasma.
 
-> **Status: early research prototype.** Small models, one easy task, first measurements. Nothing here is a claim about language models at scale. See [what the results do not show](#what-the-results-do-not-show).
+> **Status: early research prototype.** Small models, a toy task and one small language test. Nothing here is a claim about language models at scale. See [what the results do not show](#what-the-results-do-not-show).
 
 <p align="center"><img src="assets/architecture.svg" alt="Tore architecture: a standard GPT stack on the left, a recurrent loop holding a persistent plasma on the right" width="620"></p>
 
@@ -88,37 +88,53 @@ We then changed one thing at a time in the reference model (one seed per row, on
 - **Normalising the plasma matters.** Without it confinement gets clearly worse.
 - **The number of laps and the initial gate hardly matter.**
 
-Two cautions. The same seed gives τ = 96 on a CPU and 89 on a GPU, so differences of about ten tokens are noise. And the full-context GPT has not yet been given the same threefold budget: until it has, we do not know how much of Tore's lead survives longer training.
+A caution on noise: the same seed and settings gave τ = 162 and 118 on two GPU runs, so only large differences mean something. The effects of the training budget and of the combined changes below are far outside that noise; the separate effects of width and slots are not.
+
+### Against a GPT given the same long training
+
+With three times the budget (18,000 steps, two seeds each):
+
+| Where in the sequence | Tore | GPT with full context | Tore, wider and 16 slots (one seed) |
+|---|---|---|---|
+| Tokens 49 to 64 (end of the training length) | 0.99 | 1.00 | 1.00 |
+| Tokens 65 to 96 (beyond the training length) | 0.95 | 0.30 | 1.00 |
+| Tokens 97 to 128 | 0.72 | 0.20 | 0.95 |
+
+- **Inside the training length, a well-trained GPT is as good as Tore.** The lead seen there in the first experiment came from under-training.
+- **Beyond the training length the GPT collapses and Tore carries on.** With the three helpful changes combined, Tore is still right 81% of the time between tokens 129 and 192, three times the training length, and its confinement time reaches 217 tokens.
+- **This is what recurrence is known to buy.** A plain recurrent network also tracks a running sum beyond its training length. The result confirms that the plasma works as a persistent state; it is not a new finding.
 
 That last point about readability is the reason the design includes a readability loss (the "J-lens"), which has not been switched on yet. A plasma you cannot inspect is exactly what this project wants to avoid.
 
 Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-## A first look at language: no gain yet
+## On language: a small gain
 
-We ran the four models on Shakespeare, character by character (tiny models, 2,000 steps, one seed). Validation loss in bits per character, lower is better:
+Four models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through the plasma. One seed, 4,000 steps. Loss in bits per byte, lower is better:
 
-| Model | At the training length (128 characters) | At twice that length |
+| Model | At the training length (512 bytes) | At twice that length |
 |---|---|---|
-| GPT, windowed (two more layers, no plasma) | 2.35 | 2.32 |
-| GPT, full context | 2.37 | 3.06 |
-| Tore | 2.39 | 2.36 |
-| Inertial ablation | 2.41 | 2.38 |
+| GPT, full context | 1.61 | 1.95 |
+| Tore | 1.75 | 1.73 |
+| GPT, windowed (two more layers, no plasma) | 1.77 | 1.75 |
+| Inertial ablation | 1.77 | 1.76 |
 
-- **Persistence helps a little**: Tore is slightly ahead of its own ablation at every length. With one seed this is within what noise could produce.
-- **It is not a gain**: a windowed GPT that spends the same parameters on two more layers does better than Tore.
-- **This test could not have shown a gain.** The full-context GPT is no better than the windowed one at the training length, so in this setting there was nothing to win from long-range memory in the first place.
-- **Tore stays stable on longer texts**, like the windowed GPT, where the full-context GPT breaks down beyond its training length.
+- **Long context matters here**: full attention beats the windowed GPT by 0.15 bits.
+- **Tore recovers about 11% of that gap.** It is ahead of the windowed GPT by 0.017 bits and of its own ablation by 0.024 bits. The lead is absent in the first quarter of the sequence, when the plasma is still empty, and present in the other three: the signature one expects from a memory.
+- **It is a small gain.** Full attention gets about nine times more out of the same context. One seed only, and Tore has 6% more parameters than the GPTs (its ablation has as many and does worse than the windowed GPT).
+- **Beyond the training length Tore is the best of the four**, because the full-context GPT breaks down there.
 
-A first attempt with larger models on the same corpus was stopped early: Shakespeare is far too small for models of several million parameters, which overfit within a few hundred steps. The next test uses 100 MB of Wikipedia (enwik8), sequences of 512 bytes and a short attention window, so that long-range context can matter. It needs a GPU; see below.
+Earlier and smaller tests on Shakespeare showed no gain, and could not have shown one: on that corpus even full attention did not beat a short window. They are in [`docs/RESULTS.md`](docs/RESULTS.md).
+
+The decisive runs come next: more seeds, and a control that replaces the Tore loop with a classic recurrent memory (a GRU). If the GRU does as well, the tokamak design adds nothing over a mechanism from 2014.
 
 ## What the results do not show
 
-- The task is easy and the models are tiny. Nothing here says how Tore behaves on language.
-- Three seeds, so the spread is only indicative.
+- The models are small, at most 7 M parameters. Nothing here says how Tore behaves at a useful scale.
+- Few seeds, so the spread is only indicative.
 - The GPT baselines were not tuned, and they are matched in parameters, not in compute.
 - Runs were stopped at a fixed number of steps, not at convergence.
-- On language there is no gain so far.
+- The gain on language is small and rests on one seed.
 - The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
 - Related architectures already exist: recurrent and looped transformers, persistent latent memories. They are listed in [`docs/SPEC.md`](docs/SPEC.md#8-related-work-2026). What is new here, if anything, is the assembly: a readable plasma as a training objective, and confinement time as a metric.
 
@@ -132,8 +148,8 @@ python probe.py runs/z5_tore_s0 --T 256                      # confinement time
 python tools/make_results.py                                 # rebuilds the tables, the figure and the page
 ```
 
-Variants: `tore`, `inertial` (plasma reset at every block), `gpt_windowed`, `gpt_full`.
-Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations) and `text:<file>` (next-character prediction).
+Variants: `tore`, `inertial` (plasma reset at every block), `gru` (classic recurrent memory, a control), `gpt_windowed`, `gpt_full`.
+Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations), `text:<file>` (next-character prediction) and `bytes:<file>` (next-byte prediction, for large corpora).
 
 ### Larger experiments on a free GPU
 
@@ -143,7 +159,8 @@ Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations) 
 python experiments.py language                       # the small language test above (CPU)
 python experiments.py leak --device cuda --jobs 2    # what sets the leak of the plasma? (done)
 python experiments.py budget --device cuda --jobs 2  # Tore against the GPT at three times the budget
-python experiments.py language_large --device cuda   # language on 100 MB of Wikipedia
+python experiments.py language_large --device cuda   # language on 100 MB of Wikipedia (done)
+python experiments.py decisive --device cuda         # seeds and the GRU control on language
 ```
 
 ## Repository layout

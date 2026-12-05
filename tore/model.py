@@ -35,6 +35,7 @@ class ToreConfig:
     reset_plasma: bool = False  # True = "inertial" ablation (W restarts from w0 every block)
     out_norm: bool = True     # LayerNorm on the plasma after the gate
     gate_bias: float = -1.0   # initial bias of the confinement gate (negative = retention)
+    core: str = "torus"       # "torus" = the Tore loop; "gru" = classic recurrent memory (control)
 
 
 def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
@@ -177,7 +178,12 @@ class Tore(nn.Module):
         self.head = nn.Linear(d, cfg.vocab_size, bias=False)
         self.head.weight = self.tok.weight
         nn.init.normal_(self.tok.weight, std=0.02)
-        if cfg.use_plasma:
+        if cfg.use_plasma and cfg.core == "gru":
+            # Control: a plain GRU reads every token; its state at the end of a block (2d numbers,
+            # shown as two slots) is the memory read by the next block. No slots, laps or gate of ours.
+            self.gru = nn.GRU(d, 2 * d, batch_first=True)
+            self.ln_j = nn.LayerNorm(d)
+        elif cfg.use_plasma:
             self.w0 = nn.Parameter(torch.randn(1, cfg.k_slots, d) * 0.02)
             self.core = PlasmaCore(cfg)
             self.ln_j = nn.LayerNorm(d)
@@ -191,6 +197,10 @@ class Tore(nn.Module):
         cfg = self.cfg
         B, T, d = x_low.shape
         nb = T // cfg.block
+        if cfg.core == "gru":
+            ends = self.gru(x_low)[0][:, cfg.block - 1::cfg.block]            # state after each block
+            mem = torch.cat([torch.zeros_like(ends[:, :1]), ends[:, :-1]], dim=1)  # block b reads blocks < b
+            return mem.reshape(B, nb, 2, d), ends[:, -1]
         xs = x_low.reshape(B, nb, cfg.block, d)
         w0 = self.w0.expand(B, -1, -1)
         if W is None:
@@ -258,6 +268,7 @@ def variants(extra_ref_layers: int = 1, **kw):
     return {
         "tore": ToreConfig(**kw),
         "inertial": ToreConfig(reset_plasma=True, **kw),              # decisive ablation
+        "gru": ToreConfig(core="gru", **kw),                          # control: classic recurrent memory
         "gpt_windowed": ToreConfig(use_plasma=False, **ref),          # floor
         "gpt_full": ToreConfig(use_plasma=False, **{**ref, "window": None}),  # baseline
     }

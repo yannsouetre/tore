@@ -68,6 +68,20 @@ Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 
 | Gate starts half open | 92.7 tokens | 4.5% | 15.7% | 0.83 | 0.70 |
 | Width 128 instead of 64 | 106 tokens | 2.5% | 10.3% | 0.93 | 0.78 |
 | Three times the training budget | 162.2 tokens | 0.2% | 3.5% | 0.99 | 0.97 |
+| Three times the budget, width 128 and 16 slots | 216.8 tokens | 0.0% | 0.9% | 1.00 | 1.00 |
+
+## Three times the training budget (18,000 steps)
+
+Same task and models as the main experiment, trained three times longer.
+
+| Model | Seeds | Test length | Q1 | Q2 | Q3 | Q4 |
+|---|---|---|---|---|---|---|
+| Tore | 2 | 64 (training length) | 0.99 (0.98–0.99) | 1.00 | 1.00 (0.99–1.00) | 0.99 (0.99–1.00) |
+| Tore | 2 | 128 | 0.99 | 1.00 (0.99–1.00) | 0.95 (0.95–0.96) | 0.72 (0.68–0.77) |
+| Tore | 2 | 256 | 0.99 (0.99–1.00) | 0.84 (0.81–0.88) | 0.38 (0.30–0.46) | 0.23 (0.18–0.28) |
+| GPT, full context | 2 | 64 (training length) | 0.99 (0.98–0.99) | 1.00 | 1.00 | 1.00 |
+| GPT, full context | 2 | 128 | 0.99 | 1.00 | 0.30 (0.29–0.32) | 0.20 (0.20–0.21) |
+| GPT, full context | 2 | 256 | 1.00 | 0.25 (0.24–0.25) | 0.20 | 0.20 |
 
 ## Language, larger models on Shakespeare (interrupted run)
 
@@ -99,6 +113,28 @@ By quarter of the sequence, at the training length (128 characters):
 | GPT, full context | 2.477 | 2.328 | 2.322 | 2.349 |
 | Inertial ablation | 2.501 | 2.371 | 2.361 | 2.396 |
 | GPT, windowed | 2.458 | 2.309 | 2.307 | 2.340 |
+
+## Language, larger models on Wikipedia
+
+Next-byte prediction on enwik8 (100 MB of Wikipedia, last 10% held out). Width 256, 16 slots, attention window of 16 characters for Tore and the windowed models, trained on sequences of 512 characters for 4,000 steps, one seed. Validation loss in bits per character: lower is better.
+
+By test length:
+
+| Model | Parameters | 512 characters | 1024 characters |
+|---|---|---|---|
+| Tore | 6779 k | 1.749 | 1.733 |
+| GPT, full context | 6378 k | 1.614 | 1.950 |
+| Inertial ablation | 6779 k | 1.774 | 1.760 |
+| GPT, windowed | 6378 k | 1.767 | 1.755 |
+
+By quarter of the sequence, at the training length (512 characters):
+
+| Model | Q1 | Q2 | Q3 | Q4 |
+|---|---|---|---|---|
+| Tore | 1.815 | 1.700 | 1.728 | 1.754 |
+| GPT, full context | 1.753 | 1.563 | 1.566 | 1.572 |
+| Inertial ablation | 1.821 | 1.730 | 1.754 | 1.789 |
+| GPT, windowed | 1.815 | 1.721 | 1.749 | 1.782 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 
