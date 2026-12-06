@@ -166,7 +166,9 @@ By test length:
 | Tore v1 (competitive slots) | 3 | 6844 k | 1.792 (1.790–1.795) | 1.782 (1.780–1.786) |
 | Tore | 4 | 6779 k | 1.751 (1.748–1.754) | 1.736 (1.733–1.737) |
 | Tore (k64) | 1 | 6791 k | 1.751 | 1.736 |
+| Tore (saved) | 1 | 6779 k | 1.748 | 1.736 |
 | Windowed GPT + GRU memory | 4 | 6774 k | 1.736 (1.733–1.740) | 1.720 (1.716–1.722) |
+| Windowed GPT + GRU memory (saved) | 1 | 6774 k | 1.733 | 1.719 |
 | GPT, full context | 4 | 6378 k | 1.647 (1.614–1.726) | 1.966 (1.885–2.022) |
 | Inertial ablation | 1 | 6779 k | 1.774 | 1.760 |
 | GPT, windowed | 3 | 6378 k | 1.764 (1.763–1.767) | 1.753 (1.752–1.755) |
@@ -182,7 +184,9 @@ By quarter of the sequence, at the training length (512 characters):
 | Tore v1 (competitive slots) | 1.838 | 1.747 | 1.774 | 1.809 |
 | Tore | 1.818 | 1.702 | 1.728 | 1.757 |
 | Tore (k64) | 1.815 | 1.703 | 1.727 | 1.757 |
+| Tore (saved) | 1.814 | 1.698 | 1.727 | 1.755 |
 | Windowed GPT + GRU memory | 1.810 | 1.686 | 1.711 | 1.739 |
+| Windowed GPT + GRU memory (saved) | 1.804 | 1.683 | 1.707 | 1.737 |
 | GPT, full context | 1.769 | 1.597 | 1.605 | 1.618 |
 | Inertial ablation | 1.821 | 1.730 | 1.754 | 1.789 |
 | GPT, windowed | 1.813 | 1.719 | 1.746 | 1.779 |
@@ -197,6 +201,43 @@ Measured with `slots_text.py` on held-out text of 1,024 bytes. Gate all-or-none:
 | `bytes_tore_v1b_s2` | 1.699 | 0.63 | 10 of 16 | 400 bytes (limit 768) | 0.217 / 0.045 / 0.004 | 9 of 16 |
 | `bytes_tore_v1b_s3` | 1.705 | 0.63 | 8 of 16 | 336 bytes (limit 768) | 0.215 / 0.046 / 0.005 | 13 of 16 |
 | `bytes_tore_v1b_s4` | 1.702 | 0.62 | 8 of 16 | 768 bytes (limit 768) | 0.207 / 0.049 / 0.003 | 11 of 16 |
+
+## Reading and editing the state on text
+
+Measured with `slots_roles.py` on held-out text of 2,048 bytes, in the second half. States at the start of a block: `template` (a template is open), `template_far` (open for at least 96 bytes, beyond the reach of local attention), `link` (a link is open). A text where nothing is open receives the whole state, one direction of it, or one slot, from a text where it is open. Way: how far the probability of the bytes typical of the open state moves, as a share of the distance between closed and open texts. Damage: loss added, in bits, by the same edit with a donor where nothing is open.
+
+State: `template_far`
+
+| Run | Open cases | Probe AUC, whole state | Best slot AUC | Whole state: way (damage) | One direction: way (damage) | Best single slot: way | Sum over slots |
+|---|---|---|---|---|---|---|---|
+| `bytes_gru_saved_s3` | 90 | 1.000 | no slots | 0.51 (0.259) | 0.40 (0.015) | no slots | no slots |
+| `bytes_tore_saved_s3` | 90 | 0.999 | 1.000 | 0.31 (0.170) | 0.24 (0.008) | 0.00 | 0.01 |
+| `bytes_tore_v1_s2` | 90 | 0.530 | 0.921 | -0.01 (0.000) | 0.00 (-0.000) | 0.00 | -0.00 |
+| `bytes_tore_v1b_s2` | 90 | 0.998 | 1.000 | 0.35 (0.271) | 0.19 (0.007) | 0.13 | 0.17 |
+| `bytes_tore_v1b_s3` | 90 | 0.998 | 0.999 | 0.40 (0.279) | 0.21 (0.006) | 0.09 | 0.13 |
+| `bytes_tore_v1b_s4` | 90 | 0.999 | 1.000 | 0.40 (0.275) | 0.24 (0.006) | 0.16 | 0.19 |
+
+State: `template`
+
+| Run | Open cases | Probe AUC, whole state | Best slot AUC | Whole state: way (damage) | One direction: way (damage) | Best single slot: way | Sum over slots |
+|---|---|---|---|---|---|---|---|
+| `bytes_gru_saved_s3` | 201 | 1.000 | no slots | 0.29 (0.260) | 0.23 (0.009) | no slots | no slots |
+| `bytes_tore_saved_s3` | 201 | 0.997 | 0.995 | 0.17 (0.184) | 0.14 (0.009) | 0.00 | 0.01 |
+| `bytes_tore_v1_s2` | 201 | 0.525 | 0.686 | -0.00 (0.000) | 0.00 (-0.000) | 0.00 | -0.00 |
+| `bytes_tore_v1b_s2` | 201 | 0.998 | 0.999 | 0.21 (0.261) | 0.13 (0.008) | 0.11 | 0.12 |
+| `bytes_tore_v1b_s3` | 201 | 0.995 | 0.997 | 0.26 (0.278) | 0.13 (0.006) | 0.05 | 0.11 |
+| `bytes_tore_v1b_s4` | 201 | 0.998 | 0.999 | 0.28 (0.276) | 0.19 (0.005) | 0.14 | 0.16 |
+
+State: `link`
+
+| Run | Open cases | Probe AUC, whole state | Best slot AUC | Whole state: way (damage) | One direction: way (damage) | Best single slot: way | Sum over slots |
+|---|---|---|---|---|---|---|---|
+| `bytes_gru_saved_s3` | 2885 | 0.998 | no slots | 0.17 (0.201) | 0.14 (0.006) | no slots | no slots |
+| `bytes_tore_saved_s3` | 2885 | 0.986 | 0.980 | 0.09 (0.148) | 0.11 (0.009) | 0.00 | 0.02 |
+| `bytes_tore_v1_s2` | 2885 | 0.465 | 0.609 | 0.00 (0.001) | 0.00 (0.001) | 0.00 | 0.00 |
+| `bytes_tore_v1b_s2` | 2885 | 0.987 | 0.972 | 0.09 (0.230) | 0.10 (0.008) | 0.07 | 0.09 |
+| `bytes_tore_v1b_s3` | 2885 | 0.983 | 0.948 | 0.10 (0.224) | 0.10 (0.010) | 0.02 | 0.06 |
+| `bytes_tore_v1b_s4` | 2885 | 0.992 | 0.980 | 0.13 (0.229) | 0.10 (0.017) | 0.08 | 0.10 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 

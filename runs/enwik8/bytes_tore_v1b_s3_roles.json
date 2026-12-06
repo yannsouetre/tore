@@ -1,0 +1,710 @@
+{
+ "format": 2,
+ "stem": "runs/enwik8/bytes_tore_v1b_s3",
+ "variant": "tore_v1b",
+ "T": 2048,
+ "block": 16,
+ "units": 16,
+ "sequences": 256,
+ "loss_bits": 1.6488,
+ "edit_block": 64,
+ "far_bytes": 96,
+ "foreign_state": {
+  "by_block": [
+   0.348,
+   0.1977,
+   0.17,
+   0.1449,
+   0.1231,
+   0.0933,
+   0.0852,
+   0.0813,
+   0.0431,
+   0.0547,
+   0.0334,
+   0.0342,
+   0.033,
+   0.0273,
+   0.0421,
+   0.0311
+  ],
+  "blocks_0_3": 0.2152,
+  "blocks_4_15": 0.0568,
+  "blocks_16_plus": 0.0073,
+  "blocks_to_half": 2
+ },
+ "reset_state": {
+  "by_block": [
+   0.1863,
+   0.0943,
+   0.0699,
+   0.0526,
+   0.0438,
+   0.0361,
+   0.0359,
+   0.0385,
+   0.0125,
+   0.0249,
+   0.0103,
+   0.0109,
+   0.0045,
+   0.0071,
+   0.0129,
+   0.0088
+  ],
+  "blocks_0_3": 0.1008,
+  "blocks_4_15": 0.0205,
+  "blocks_16_plus": 0.0019,
+  "blocks_to_half": 2
+ },
+ "classes": [
+  "letter",
+  "digit",
+  "space",
+  "newline",
+  "tag <>",
+  "bracket []",
+  "brace {}",
+  "pipe or equals",
+  "quote",
+  "ampersand or semicolon",
+  "other punctuation",
+  "non-ASCII"
+ ],
+ "class_share": [
+  0.7233,
+  0.0218,
+  0.1302,
+  0.0103,
+  0.0041,
+  0.0366,
+  0.001,
+  0.0084,
+  0.0096,
+  0.014,
+  0.0354,
+  0.0053
+ ],
+ "class_base_loss": [
+  1.8586,
+  3.4342,
+  0.6035,
+  0.9326,
+  0.0873,
+  1.0448,
+  3.3363,
+  1.1762,
+  1.6243,
+  1.2631,
+  2.5594,
+  2.9765
+ ],
+ "foreign_state_by_class": [
+  0.1556,
+  0.3065,
+  0.0893,
+  1.0641,
+  0.1926,
+  0.4165,
+  -0.0103,
+  1.3322,
+  0.7311,
+  0.5103,
+  0.8721,
+  0.2074
+ ],
+ "slot_by_class": [
+  [
+   0.011,
+   -0.0058,
+   0.0017,
+   0.15,
+   0.0116,
+   0.0696,
+   -0.123,
+   0.4702,
+   -0.0125,
+   0.0349,
+   0.3402,
+   -0.0114
+  ],
+  [
+   0.0131,
+   0.0955,
+   0.0032,
+   -0.0024,
+   0.0,
+   0.0043,
+   -0.0355,
+   -0.0021,
+   0.0163,
+   0.0372,
+   0.0131,
+   0.0735
+  ],
+  [
+   -0.0002,
+   0.0033,
+   -0.0002,
+   -0.0002,
+   0.0008,
+   -0.0004,
+   0.0052,
+   0.0005,
+   -0.0012,
+   0.0052,
+   0.005,
+   0.0073
+  ],
+  [
+   0.0101,
+   0.0055,
+   0.0002,
+   -0.0021,
+   0.0005,
+   -0.0002,
+   0.0068,
+   -0.0051,
+   0.0054,
+   0.0109,
+   0.0075,
+   0.0045
+  ],
+  [
+   0.003,
+   -0.0002,
+   -0.0006,
+   -0.0041,
+   -0.0014,
+   -0.0037,
+   0.0078,
+   -0.006,
+   0.0047,
+   0.0013,
+   0.0013,
+   0.0131
+  ],
+  [
+   0.0071,
+   -0.0101,
+   0.0,
+   -0.0013,
+   0.0001,
+   -0.0013,
+   0.0275,
+   -0.0039,
+   -0.0093,
+   0.0279,
+   0.0015,
+   -0.0015
+  ],
+  [
+   -0.0,
+   0.0023,
+   -0.0007,
+   -0.0017,
+   0.0002,
+   0.0016,
+   0.0017,
+   0.004,
+   -0.0013,
+   0.0049,
+   -0.0004,
+   -0.0032
+  ],
+  [
+   0.0009,
+   0.0233,
+   0.002,
+   0.0045,
+   -0.0004,
+   0.0605,
+   -0.0247,
+   0.0651,
+   -0.0052,
+   0.0588,
+   0.0147,
+   0.021
+  ],
+  [
+   0.0107,
+   -0.0023,
+   -0.0009,
+   -0.0052,
+   -0.0005,
+   0.0036,
+   -0.0188,
+   0.0026,
+   0.0053,
+   0.0107,
+   0.0052,
+   0.0536
+  ],
+  [
+   0.0074,
+   -0.0005,
+   -0.0002,
+   -0.0004,
+   0.0007,
+   -0.0008,
+   0.0043,
+   -0.0023,
+   -0.0175,
+   0.008,
+   0.0063,
+   0.0015
+  ],
+  [
+   0.0075,
+   -0.0135,
+   0.013,
+   0.0962,
+   0.0904,
+   0.0274,
+   -0.0085,
+   0.0381,
+   0.5135,
+   0.1045,
+   0.1116,
+   0.0098
+  ],
+  [
+   0.0062,
+   0.0253,
+   0.0186,
+   0.2934,
+   0.0107,
+   0.0854,
+   -0.1155,
+   0.3471,
+   0.0618,
+   0.0898,
+   0.2213,
+   0.0054
+  ],
+  [
+   0.0072,
+   0.0379,
+   0.0003,
+   -0.002,
+   -0.0011,
+   0.0038,
+   0.0127,
+   -0.0089,
+   0.0086,
+   -0.0044,
+   0.0019,
+   0.0063
+  ],
+  [
+   -0.0002,
+   0.0044,
+   -0.0011,
+   -0.0003,
+   0.0011,
+   0.0027,
+   0.0007,
+   0.0061,
+   -0.002,
+   0.0033,
+   0.0022,
+   0.0014
+  ],
+  [
+   0.0018,
+   0.0072,
+   0.0001,
+   -0.0035,
+   0.002,
+   0.0,
+   0.0119,
+   0.0072,
+   0.0013,
+   0.0115,
+   0.0059,
+   0.0145
+  ],
+  [
+   0.0069,
+   -0.0011,
+   0.0001,
+   -0.0024,
+   0.0007,
+   -0.0005,
+   0.0278,
+   -0.0032,
+   0.0052,
+   0.0028,
+   0.0022,
+   0.0065
+  ]
+ ],
+ "slot_loss_added": [
+  0.0284,
+  0.0135,
+  0.0002,
+  0.0079,
+  0.002,
+  0.0052,
+  0.0001,
+  0.0056,
+  0.0083,
+  0.0055,
+  0.0199,
+  0.0262,
+  0.0062,
+  0.0,
+  0.0019,
+  0.0052
+ ],
+ "states": {
+  "template": {
+   "share_open": 0.0127,
+   "open_cases": 201,
+   "signature_prob_when_open": 0.05967,
+   "auc_whole_state": 0.9953,
+   "auc_by_slot": [
+    0.9358,
+    0.8668,
+    0.8958,
+    0.7706,
+    0.7828,
+    0.7108,
+    0.8596,
+    0.9446,
+    0.8851,
+    0.8087,
+    0.9968,
+    0.933,
+    0.7181,
+    0.8836,
+    0.8231,
+    0.703
+   ],
+   "edit": {
+    "block": 96,
+    "recipients": 252,
+    "signature_prob_when_closed": 0.00715,
+    "whole_from_open": {
+     "signature_prob_change": 0.01386,
+     "loss_added": 0.3386
+    },
+    "whole_from_closed": {
+     "signature_prob_change": -0.00209,
+     "loss_added": 0.2777
+    },
+    "direction_from_open": {
+     "signature_prob_change": 0.00674,
+     "loss_added": 0.0652
+    },
+    "direction_from_closed": {
+     "signature_prob_change": -0.00033,
+     "loss_added": 0.0057
+    },
+    "slot_from_open": [
+     {
+      "signature_prob_change": 0.00241,
+      "loss_added": 0.0572
+     },
+     {
+      "signature_prob_change": 4e-05,
+      "loss_added": 0.0109
+     },
+     {
+      "signature_prob_change": -1e-05,
+      "loss_added": 0.0006
+     },
+     {
+      "signature_prob_change": 1e-05,
+      "loss_added": 0.008
+     },
+     {
+      "signature_prob_change": -2e-05,
+      "loss_added": 0.0072
+     },
+     {
+      "signature_prob_change": -0.0,
+      "loss_added": 0.0062
+     },
+     {
+      "signature_prob_change": 2e-05,
+      "loss_added": 0.0006
+     },
+     {
+      "signature_prob_change": 0.00025,
+      "loss_added": 0.0121
+     },
+     {
+      "signature_prob_change": 5e-05,
+      "loss_added": 0.012
+     },
+     {
+      "signature_prob_change": -2e-05,
+      "loss_added": 0.0062
+     },
+     {
+      "signature_prob_change": 0.00255,
+      "loss_added": 0.039
+     },
+     {
+      "signature_prob_change": 0.00037,
+      "loss_added": 0.0496
+     },
+     {
+      "signature_prob_change": 2e-05,
+      "loss_added": 0.0064
+     },
+     {
+      "signature_prob_change": -1e-05,
+      "loss_added": 0.0006
+     },
+     {
+      "signature_prob_change": -3e-05,
+      "loss_added": 0.0032
+     },
+     {
+      "signature_prob_change": -0.0,
+      "loss_added": 0.006
+     }
+    ],
+    "best_probe_slot": 10,
+    "best_probe_slot_from_closed": {
+     "signature_prob_change": -0.00034,
+     "loss_added": 0.0185
+    }
+   }
+  },
+  "template_far": {
+   "share_open": 0.0058,
+   "open_cases": 90,
+   "signature_prob_when_open": 0.04557,
+   "auc_whole_state": 0.9982,
+   "auc_by_slot": [
+    0.9947,
+    0.997,
+    0.9903,
+    0.9501,
+    0.9311,
+    0.9381,
+    0.9932,
+    0.9994,
+    0.9951,
+    0.9112,
+    0.9994,
+    0.9983,
+    0.9071,
+    0.9944,
+    0.9745,
+    0.8916
+   ],
+   "edit": {
+    "block": 96,
+    "recipients": 252,
+    "signature_prob_when_closed": 0.00715,
+    "whole_from_open": {
+     "signature_prob_change": 0.01533,
+     "loss_added": 0.3469
+    },
+    "whole_from_closed": {
+     "signature_prob_change": -0.0022,
+     "loss_added": 0.2785
+    },
+    "direction_from_open": {
+     "signature_prob_change": 0.00813,
+     "loss_added": 0.0905
+    },
+    "direction_from_closed": {
+     "signature_prob_change": -0.00036,
+     "loss_added": 0.0063
+    },
+    "slot_from_open": [
+     {
+      "signature_prob_change": 0.00344,
+      "loss_added": 0.0654
+     },
+     {
+      "signature_prob_change": 5e-05,
+      "loss_added": 0.011
+     },
+     {
+      "signature_prob_change": -0.0,
+      "loss_added": 0.0004
+     },
+     {
+      "signature_prob_change": 3e-05,
+      "loss_added": 0.0106
+     },
+     {
+      "signature_prob_change": -1e-05,
+      "loss_added": 0.0055
+     },
+     {
+      "signature_prob_change": -2e-05,
+      "loss_added": 0.0074
+     },
+     {
+      "signature_prob_change": 2e-05,
+      "loss_added": -0.0001
+     },
+     {
+      "signature_prob_change": 0.00021,
+      "loss_added": 0.0155
+     },
+     {
+      "signature_prob_change": 7e-05,
+      "loss_added": 0.0126
+     },
+     {
+      "signature_prob_change": -2e-05,
+      "loss_added": 0.0045
+     },
+     {
+      "signature_prob_change": 0.00084,
+      "loss_added": 0.0254
+     },
+     {
+      "signature_prob_change": 0.00035,
+      "loss_added": 0.0454
+     },
+     {
+      "signature_prob_change": 1e-05,
+      "loss_added": 0.0059
+     },
+     {
+      "signature_prob_change": -0.0,
+      "loss_added": 0.0002
+     },
+     {
+      "signature_prob_change": -2e-05,
+      "loss_added": 0.0028
+     },
+     {
+      "signature_prob_change": -0.0,
+      "loss_added": 0.0074
+     }
+    ],
+    "best_probe_slot": 7,
+    "best_probe_slot_from_closed": {
+     "signature_prob_change": -0.00019,
+     "loss_added": 0.0092
+    }
+   }
+  },
+  "link": {
+   "share_open": 0.18176,
+   "open_cases": 2885,
+   "signature_prob_when_open": 0.06364,
+   "auc_whole_state": 0.9832,
+   "auc_by_slot": [
+    0.9324,
+    0.7187,
+    0.8089,
+    0.7218,
+    0.7991,
+    0.719,
+    0.7992,
+    0.9479,
+    0.922,
+    0.8383,
+    0.947,
+    0.7596,
+    0.7848,
+    0.8229,
+    0.7386,
+    0.7753
+   ],
+   "edit": {
+    "block": 96,
+    "recipients": 209,
+    "signature_prob_when_closed": 0.0091,
+    "whole_from_open": {
+     "signature_prob_change": 0.00544,
+     "loss_added": 0.2567
+    },
+    "whole_from_closed": {
+     "signature_prob_change": 0.00049,
+     "loss_added": 0.2237
+    },
+    "direction_from_open": {
+     "signature_prob_change": 0.00525,
+     "loss_added": 0.0399
+    },
+    "direction_from_closed": {
+     "signature_prob_change": 0.00035,
+     "loss_added": 0.0096
+    },
+    "slot_from_open": [
+     {
+      "signature_prob_change": 0.00037,
+      "loss_added": 0.0364
+     },
+     {
+      "signature_prob_change": 7e-05,
+      "loss_added": 0.0133
+     },
+     {
+      "signature_prob_change": 1e-05,
+      "loss_added": 0.0001
+     },
+     {
+      "signature_prob_change": 3e-05,
+      "loss_added": 0.0077
+     },
+     {
+      "signature_prob_change": -3e-05,
+      "loss_added": 0.0041
+     },
+     {
+      "signature_prob_change": 1e-05,
+      "loss_added": 0.0047
+     },
+     {
+      "signature_prob_change": 6e-05,
+      "loss_added": -0.0001
+     },
+     {
+      "signature_prob_change": 0.00042,
+      "loss_added": 0.0078
+     },
+     {
+      "signature_prob_change": 0.00014,
+      "loss_added": 0.0053
+     },
+     {
+      "signature_prob_change": 2e-05,
+      "loss_added": 0.0039
+     },
+     {
+      "signature_prob_change": 0.00095,
+      "loss_added": 0.0269
+     },
+     {
+      "signature_prob_change": 0.00074,
+      "loss_added": 0.0332
+     },
+     {
+      "signature_prob_change": 9e-05,
+      "loss_added": 0.0037
+     },
+     {
+      "signature_prob_change": 6e-05,
+      "loss_added": -0.0
+     },
+     {
+      "signature_prob_change": 7e-05,
+      "loss_added": 0.0018
+     },
+     {
+      "signature_prob_change": 3e-05,
+      "loss_added": 0.0052
+     }
+    ],
+    "best_probe_slot": 7,
+    "best_probe_slot_from_closed": {
+     "signature_prob_change": 0.0001,
+     "loss_added": 0.0084
+    }
+   }
+  }
+ }
+}

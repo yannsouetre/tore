@@ -6,7 +6,7 @@ Copyright (c) 2026 Yann Souetre. CC BY 4.0. Read this file, [SPEC.md](SPEC.md) a
 
 Done: model v0, v1 and v1b with their ablations and a GRU control, tasks (running sum, S5, text or bytes, working memory), training with evaluation by position and by length, confinement probes, the working-memory battery, an analysis of the slots on text (`slots_text.py`, written, tested only on a toy model), a resumable experiment runner, a Colab notebook that keeps results on Google Drive, README, presentation page, results file, licenses. All numbers are in [RESULTS.md](RESULTS.md).
 
-Prepared for Colab: `experiments.py slot_roles` (see "Next steps").
+Nothing is prepared for Colab: a decision is pending (see "Next steps").
 
 ## Fifth session: slot identities (6 December 2026)
 
@@ -53,6 +53,22 @@ Google Drive was not connected in that Colab session (every older file in `resul
 - **Tore v0**: a foreign plasma adds 0.128 over the next 4 blocks, 0.022 over blocks 4 to 15. **All sixteen slots are identical in effect**: each adds 0.0001 when replaced alone; probe AUC by slot 0.9771 to 0.9777 (link) and 0.9923 to 0.9932 (template). Whole-state link edit: 9% of the way with an open donor, 1% with a closed one.
 - Templates open at a block start are rare when counted over 1,024 bytes (1.1% of block starts), too few for an edit at one block.
 - Two weaknesses of that first version, fixed in the second: a link opened 20 bytes ago is inside the reach of stacked local attention (90 bytes), so the token path can know it without the plasma; and the edit along the probe's own direction does nothing (a reading direction is not a writing direction).
+
+## Seventh session, second attempt (6 December 2026, late): targeted edits on text
+
+Google Drive connected; `slots_roles.py` format 2 on Tore v1b seeds 2, 3, 4, a GRU and a Tore v0 trained again and saved (same seed 3, same scores as before: 1.7328 and 1.7483), and Tore v1 seed 2. 256 sequences of 2,048 bytes, second half analysed. "Way" is the change in probability of the signature bytes as a share of the distance between closed and open texts; "damage" is the loss added by the same edit with a closed donor.
+
+- **Foreign state** (loss added over blocks 0 to 3, 4 to 15, 16 and more): Tore v1b 0.205 to 0.215, 0.050 to 0.057, 0.005 to 0.007; GRU 0.197, 0.041, 0.002; Tore v0 0.132, 0.028, 0.001; Tore v1 0.0015 (dead plasma).
+- **Template open for at least 96 bytes** (90 cases, the same for every model; 252 recipients):
+  - probe AUC: Tore v1b 0.998 to 0.999 from the whole state and 0.999 to 1.000 from the best slot; GRU 1.000; Tore v0 0.999;
+  - whole state: way 0.35, 0.40, 0.40 in Tore v1b (damage 0.27 to 0.28); GRU 0.51 (0.26); Tore v0 0.31 (0.17);
+  - one direction: 0.19, 0.21, 0.24 in Tore v1b (damage 0.006 to 0.007); GRU 0.40 (0.015); Tore v0 0.24 (0.008);
+  - best single slot: 0.13, 0.09, 0.16 in Tore v1b (slots 6, 0, 1: the fast slot of each model); the next slot 0.02 to 0.03; all sixteen slots one by one sum to 0.17, 0.13, 0.19;
+  - the slot with the best probe (slots 11, 7, 15) has no effect when transplanted alone (-0.002, 0.005, -0.001).
+- **Template open** (any duration, 201 cases): whole 0.21, 0.26, 0.28; direction 0.13, 0.13, 0.19; best slot 0.11, 0.05, 0.14, here also the best-probe slot, with damage 0.06, 0.02, 0.06. GRU: whole 0.29, direction 0.23 (damage 0.009).
+- **Link open**: Tore v1b whole 0.09 to 0.13, direction 0.10, best slot 0.07, 0.02, 0.08. GRU whole 0.17, direction 0.14.
+- **Roles of the slots by class of byte**: the two slots with the largest effect put 23 to 30% of it on letters and spaces (whole plasma: 55 to 58%); most other slots that matter put 72 to 97% there. Pairwise correlation between the class profiles of the slots that matter: about zero on average (from -0.76 to 0.93).
+- Tore v0: every slot alone does nothing (0.001). Tore v1: nothing can be read or edited.
 
 ## Working-memory battery: what it showed (5 December 2026, three seeds, 8,000 steps)
 
@@ -110,32 +126,30 @@ Known blind spot of the Jacobian lens: it does not see content that is held but 
 15. **On text the slots of Tore v1b differ by timescale and by what opens their gate, consistently over three seeds.** What they hold is unknown.
 16. **In Tore v0 the slots are copies of one another on text.** Slots that differ are specific to the competitive version (v1b).
 17. **The GRU control carries text-specific context over a similar distance, can be read by a probe, and can be edited whole.** Maintenance, reading and whole-state editing on text are not specific to Tore. Only slot-level structure can be.
-18. **Shakespeare is useless for this question.** Full attention does not beat a short window there with small models, and models of several million parameters overfit within about 600 steps.
+18. **On text the plasma of Tore v1b is distributed, not one item per slot.** Single-slot effects add up to about half of the whole; the slot that reads a state best does not carry it causally; the fast slot carries the largest single share.
+19. **The GRU state is as readable and more editable.** One direction of the GRU state moves a named prediction 40% of the way for 0.015 bits of damage; no single slot of Tore v1b does better than 16%, and its own best direction 24%.
+20. **Slots of Tore v1b fall into two kinds on text, in all three models**: fast ones serving punctuation and markup, slower ones serving the words.
+21. **Shakespeare is useless for this question.** Full attention does not beat a short window there with small models, and models of several million parameters overfit within about 600 steps.
 
 ## Candid assessment (to be updated every session)
 
-Rule of the project: say as soon as it looks pointless. As of 6 December 2026, evening, against the three criteria written that morning:
+Rule of the project: say as soon as it looks pointless. As of 6 December 2026, late, after the test that was to decide objective 2 on text:
 
-- **The lead on language is not withdrawn; it is confirmed.** Five seeds against three with no overlap, and the reset ablation shows the gain is memory and not extra capacity. At this scale this is a solid result.
-- **Objective 1 is not met.** On top of full attention the plasma does not help and seems to hurt. With a short window Tore v1b remains 0.064 bits behind a classic GPT at the training length. The only sense in which performance "does not degrade" is beyond the training length, where full attention breaks down and Tore does not. Said plainly: the plasma is a cheaper substitute for attention over what attention cannot reach, not an addition to a GPT that sees everything.
-- **Objective 2 does not fail on language, and is not established either.** The slots are not interchangeable: they differ by timescale and by trigger, most matter, the picture repeats over three seeds. But these are descriptions of when slots are written, not of what they hold; nothing was edited with a predicted, specific effect; and the GRU control has not been put through the same analysis. Structure of this kind (cells tracking brackets and quotes) has been known in gated memories on text since 2015.
-- **Size of the contribution, honestly.** A known kind of memory (close to Recurrent Independent Mechanisms and Recurrent Entity Networks), in a known role (carrying context beyond a window), measured carefully on a 7 M parameter model. That is a clean small-scale study, not a discovery. The part that could still be distinctive is the aim of the project: a state that is maintained and can be read and edited slot by slot, on real text, where a GRU cannot. The next suite tests exactly that.
-- **Update after the controls (6 December, night): the bar is now precise.** The GRU already does three of the things that looked interesting: it keeps text-specific context for a few hundred bytes, a probe reads from it whether a link is open, and transplanting its whole state moves the prediction in the right direction. What a GRU cannot have by construction is separate slots; what it could still match is an edit along one direction. So the only result that would be specific to Tore v1b is: one slot carries a named state, editing that slot alone moves the prediction, and it does so with less damage than the best one-direction edit in the GRU. Tore v0 fails this by construction of what it learned (its slots are copies).
-- **The project is not pointless, and its ceiling is now visible.** If the targeted edits work on text and the GRU cannot match them, there is a specific, defensible result about the structure of a maintained state. If they do not, what remains is the performance lead at small scale.
-- Earlier verdicts, for the record: Tore v0 refuted on language and unable to learn the working-memory task; toy-task result is known science about recurrence.
-- Nothing here bears on consciousness. What can be said is functional.
+- **Objective 2, in the strong sense, is not met on text.** The criterion written before the test said the structure would not be distinctive if a one-direction edit in the GRU did as well as the best slot edit in Tore v1b for no more damage. It does better: 40% of the way against 9 to 16%, for less damage. The GRU state is as readable as the plasma and easier to edit.
+- **What exists is a structure one can describe.** The plasma of Tore v1b comes divided into slots with different timescales and two kinds of roles (punctuation and markup; words), the same in three models. A GRU state has no such built-in division. But that division buys nothing measurable: not better reading, not cleaner editing. The clean one-item-per-slot store of the synthetic task does not appear on text; there the code is spread over slots.
+- **The workspace criteria proposed on 5 December do not discriminate.** Maintenance without refresh, readout and causal editing are all met by a GRU from 2014 on text, as well as by Tore. Either they are too weak to mark anything special, or nothing special is there at this scale. Both readings say the same thing about the project: it has not shown a state that differs in kind from a classic recurrent memory.
+- **What stands**: (1) on a synthetic working-memory task, Tore v1b builds a one-item-per-slot store, editable slot by slot, in four runs out of five, where the GRU never learns the task; (2) on enwik8 with a short window, Tore v1b beats the GRU by 0.026 bits per byte on five seeds, through persistence; (3) the descriptive typology of slots on text. All at 0.3 to 7 M parameters, with a mechanism close to published ones.
+- **What fell**: Tore v0 (refuted); the plasma as a complement to full attention (objective 1); the plasma as a more legible or more controllable workspace than a GRU on text (objective 2, strong sense).
+- **Verdict.** The project is not pointless as a small, honest study: it has two positive results and several clean negative ones. As a route to its underlying question it has reached its ceiling with this architecture: more runs of Tore v1b will not change the picture. Continuing only makes sense with a different question or a real change of architecture, and the prior that a GRU will again do as well should be taken as high.
+- Nothing here bears on consciousness.
 
-**Objective 2 is established on text if** the state can be read (a probe tells whether a template or a link is open), the reading is concentrated in few slots, and giving a text the best such slot from a text where the template is open raises the probability of the closing bracket clearly more than the same slot from a text where it is not, at a small cost for the other bytes.
+## Next steps: a decision to take
 
-**It is not distinctive if** in Tore v1b the whole plasma is needed and no single slot carries the effect, or if a one-direction edit in the GRU moves the prediction as far as the best slot edit in Tore v1b for no more damage (damage is the loss added by the same edit with a donor where nothing is open).
+Nothing is prepared. Three options, as of 6 December:
 
-**Stop pursuing objective 2 on this architecture if** the targeted edits show nothing specific. The performance lead would remain, and the honest summary would be: a slot memory that beats a GRU at small scale.
-
-## Next steps, in order
-
-1. **`experiments.py slot_roles`, second attempt** (prepared, Colab; about 1 h 45 if Google Drive is connected, 3 h 30 otherwise): `slots_roles.py` format 2 on the three saved Tore v1b models first, then a GRU control, a Tore v0 and a Tore v1. Sequences of 2,048 bytes, analysis in the second half. States: template open, template open for at least 96 bytes (beyond the reach of local attention), link open. Probes from the whole state and from each slot. Edits with donors taken from any block: whole state, one direction (difference of class means), each slot, each with a closed-donor control. A model whose results exist but whose saved weights are not found is trained again under the name `saved`. Tested here on toy models only (Tore v1b and GRU on a synthetic marked-up text): there one slot carries 70 to 80% of the whole-state effect, and the one-direction edit works in both models.
-2. **Objective 1 is set aside (decision of 6 December evening): the project concentrates on objective 2.** For the record: in the present setting it cannot be met: a GPT that sees the whole sequence leaves nothing for a memory to add. The setting where it could be met is documents much longer than the attention span, at a larger scale (for instance a window of 256 to 512 bytes on sequences of 2,048 or more, 30 M parameters or more), with full-attention baselines trained stably first. That costs GPU hours on a larger machine, and may show nothing.
-3. The failed seed of Tore v1b on the working-memory task, and why Tore v1b hurts on top of full attention.
+1. **Stop here and write it up.** README and page already tell the story; what is missing is a short closing section and making the repository public. Cheapest, and the results (including the negative ones) are worth keeping.
+2. **One last attempt on the architecture, aimed at the failure.** On text the code is spread over slots because nothing forces it to be local. Options: make the high stage read few slots at a time (a hard bottleneck on reading), or close the loop so that the plasma conditions the low stage (Tore v2). This makes locality a design choice more than an emergent property, and the GRU-with-one-direction control stays the bar.
+3. **Change the question**: computation in the plasma during a delay (direction 3 below), or the comparison with a looped transformer on the working-memory battery (direction 5). Both are cheap to try on the synthetic task; both may end with "a GRU does it too".
 
 ## Bolder directions (proposed on 6 December, to question the initial leads)
 

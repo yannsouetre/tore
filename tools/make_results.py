@@ -94,6 +94,35 @@ def language_tables(runs):
     return "\n".join(a), "\n".join(b), T0
 
 
+def roles_tables():
+    """Targeted edits on text (slots_roles.py, format 2): one table per state."""
+    runs = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "runs", "*", "*_roles.json"))):
+        d = json.load(open(f))
+        if d.get("format") == 2:
+            runs.append((os.path.basename(f)[:-11], d))
+    out = []
+    for name in ("template_far", "template", "link"):
+        rows = ["| Run | Open cases | Probe AUC, whole state | Best slot AUC | Whole state: way (damage) | One direction: way (damage) | Best single slot: way | Sum over slots |",
+                "|---|---|---|---|---|---|---|---|"]
+        for stem, d in runs:
+            e = d["states"][name]
+            ed = e.get("edit")
+            if not ed:
+                continue
+            span = e["signature_prob_when_open"] - ed["signature_prob_when_closed"]
+            way = lambda m: m["signature_prob_change"] / span
+            pair = lambda a, b: f"{way(ed[a]):.2f} ({ed[b]['loss_added']:.3f})" if a in ed else "n/a"
+            ws = [way(m) for m in ed.get("slot_from_open", [])]
+            rows.append(f"| `{stem}` | {e['open_cases']} | {e.get('auc_whole_state', float('nan')):.3f} | "
+                        + (f"{max(e['auc_by_slot']):.3f}" if "auc_by_slot" in e else "no slots") + " | "
+                        + pair("whole_from_open", "whole_from_closed") + " | " + pair("direction_from_open", "direction_from_closed") + " | "
+                        + (f"{max(ws):.2f} | {sum(ws):.2f}" if ws else "no slots | no slots") + " |")
+        if len(rows) > 2:
+            out += [f"State: `{name}`", "", *rows, ""]
+    return out
+
+
 def slots_text_table():
     rows = ["| Run | Loss (bits) | Gate all-or-none | Slots holding content over 128 bytes | Longest median half-life | Foreign plasma: loss added at 0-3 / 4-15 / 16+ blocks | Slots that matter |",
             "|---|---|---|---|---|---|---|"]
@@ -334,6 +363,15 @@ def main():
                "overwritten. Foreign plasma: the whole state is replaced by that of another text, and the loss "
                "added afterwards is given by distance. Slots that matter: slots whose replacement adds more than "
                "0.002 bits in the next 4 blocks.", "", stt, ""]
+    rt = roles_tables()
+    if rt:
+        md += ["## Reading and editing the state on text", "",
+               "Measured with `slots_roles.py` on held-out text of 2,048 bytes, in the second half. States at the start "
+               "of a block: `template` (a template is open), `template_far` (open for at least 96 bytes, beyond the "
+               "reach of local attention), `link` (a link is open). A text where nothing is open receives the whole "
+               "state, one direction of it, or one slot, from a text where it is open. Way: how far the probability of "
+               "the bytes typical of the open state moves, as a share of the distance between closed and open texts. "
+               "Damage: loss added, in bits, by the same edit with a donor where nothing is open.", "", *rt]
     if short:
         md += ["## First run: 2,000 steps, one seed (4 December 2026)", "", table(short, [64, 128, 256], 64), ""]
     md += ["## What these results do not show", "",
