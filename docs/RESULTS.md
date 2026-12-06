@@ -164,9 +164,9 @@ By test length:
 | Tore v1b (v1 + slot identities) | 5 | 6849 k | 1.711 (1.708–1.714) | 1.690 (1.686–1.694) |
 | Tore v1b, plasma reset at every block | 2 | 6849 k | 1.773 (1.772–1.773) | 1.760 (1.760–1.760) |
 | Tore v1 (competitive slots) | 3 | 6844 k | 1.792 (1.790–1.795) | 1.782 (1.780–1.786) |
-| Tore | 3 | 6779 k | 1.752 (1.749–1.754) | 1.736 (1.733–1.737) |
+| Tore | 4 | 6779 k | 1.751 (1.748–1.754) | 1.736 (1.733–1.737) |
 | Tore (k64) | 1 | 6791 k | 1.751 | 1.736 |
-| Windowed GPT + GRU memory | 3 | 6774 k | 1.737 (1.733–1.740) | 1.720 (1.716–1.722) |
+| Windowed GPT + GRU memory | 4 | 6774 k | 1.736 (1.733–1.740) | 1.720 (1.716–1.722) |
 | GPT, full context | 4 | 6378 k | 1.647 (1.614–1.726) | 1.966 (1.885–2.022) |
 | Inertial ablation | 1 | 6779 k | 1.774 | 1.760 |
 | GPT, windowed | 3 | 6378 k | 1.764 (1.763–1.767) | 1.753 (1.752–1.755) |
@@ -180,9 +180,9 @@ By quarter of the sequence, at the training length (512 characters):
 | Tore v1b (v1 + slot identities) | 1.792 | 1.658 | 1.683 | 1.709 |
 | Tore v1b, plasma reset at every block | 1.822 | 1.726 | 1.755 | 1.787 |
 | Tore v1 (competitive slots) | 1.838 | 1.747 | 1.774 | 1.809 |
-| Tore | 1.820 | 1.703 | 1.728 | 1.757 |
+| Tore | 1.818 | 1.702 | 1.728 | 1.757 |
 | Tore (k64) | 1.815 | 1.703 | 1.727 | 1.757 |
-| Windowed GPT + GRU memory | 1.812 | 1.686 | 1.712 | 1.739 |
+| Windowed GPT + GRU memory | 1.810 | 1.686 | 1.711 | 1.739 |
 | GPT, full context | 1.769 | 1.597 | 1.605 | 1.618 |
 | Inertial ablation | 1.821 | 1.730 | 1.754 | 1.789 |
 | GPT, windowed | 1.813 | 1.719 | 1.746 | 1.779 |

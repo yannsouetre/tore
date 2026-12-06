@@ -11,6 +11,7 @@ Examples:
   python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b on language real, and what is it made of?
 """
 import argparse
+import json
 import os
 import shlex
 import subprocess
@@ -86,11 +87,11 @@ SUITES = {
                      (f"{LANG_L} --variant tore_v1 --seed 2 --save", "slots_text")],
     # What the state knows on text and what a targeted edit does. The three Tore v1b models and the Tore v1 model
     # were saved by v1b_language (they are not trained again); a GRU control and a Tore v0 are trained and saved.
-    "slot_roles": [(f"{LANG_L} --variant gru --seed 3 --save", "slots_roles"),
-                   (f"{LANG_L} --variant tore --seed 3 --save", "slots_roles"),
-                   (f"{LANG_L} --variant tore_v1b --seed 2 --save", "slots_roles"),
+    "slot_roles": [(f"{LANG_L} --variant tore_v1b --seed 2 --save", "slots_roles"),
                    (f"{LANG_L} --variant tore_v1b --seed 3 --save", "slots_roles"),
                    (f"{LANG_L} --variant tore_v1b --seed 4 --save", "slots_roles"),
+                   (f"{LANG_L} --variant gru --seed 3 --save", "slots_roles"),
+                   (f"{LANG_L} --variant tore --seed 3 --save", "slots_roles"),
                    (f"{LANG_L} --variant tore_v1 --seed 2 --save", "slots_roles")],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
@@ -115,21 +116,35 @@ def stem_of(args, script="train.py"):
     return os.path.join(a.out, f"{a.task.split(':')[0]}_{a.variant}{'_' + a.name if a.name else ''}_s{a.seed}")
 
 
+def roles_done(stem):
+    try:
+        return json.load(open(stem + "_roles.json")).get("format") == 2
+    except (OSError, ValueError):
+        return False
+
+
 def run(job, device, env):
     args, probe = job
     script = "workspace.py" if probe == "workspace" else "train.py"
     stem = stem_of(args, script)
-    if not os.path.exists(stem + ".json"):
+    need = not os.path.exists(stem + ".json")
+    if probe == "slots_roles" and not need and not os.path.exists(stem + ".pt"):
+        # The results are there but the saved model is not (it was not saved, or Google Drive is not connected):
+        # the results are kept and a copy is trained under the name "saved".
+        args += " --name saved"
+        stem = stem_of(args, script)
+        need = not os.path.exists(stem + ".pt")
+        print("no saved model: using a copy,", stem, flush=True)
+    if need:
         print("start", stem, flush=True)
         subprocess.run([sys.executable, script, *shlex.split(args), "--device", device], check=True, env=env)
     if probe == "slots_text" and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_slots.json"):
         subprocess.run([sys.executable, "slots_text.py", stem, "--device", device], check=True, env=env,
                        stdout=subprocess.DEVNULL)
-    if probe == "slots_roles" and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_roles.json"):
+    if probe == "slots_roles" and os.path.exists(stem + ".pt") and not roles_done(stem):
+        print("roles", stem, flush=True)
         subprocess.run([sys.executable, "slots_roles.py", stem, "--device", device], check=True, env=env,
                        stdout=subprocess.DEVNULL)
-    if probe == "slots_roles" and not os.path.exists(stem + ".pt"):
-        print("no saved model for", stem, "(analysis skipped)", flush=True)
     if probe is True and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_probe.json"):
         subprocess.run([sys.executable, "probe.py", stem, "--T", "256"], check=True, env=env,
                        stdout=subprocess.DEVNULL)

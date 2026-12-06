@@ -1,0 +1,135 @@
+{
+ "stem": "runs/enwik8/bytes_gru_s3",
+ "variant": "gru",
+ "T": 1024,
+ "block": 16,
+ "units": 2,
+ "sequences": 256,
+ "loss_bits": 1.7277,
+ "edit_block": 16,
+ "foreign_state": {
+  "by_block": [
+   0.2797,
+   0.1991,
+   0.1416,
+   0.123,
+   0.0849,
+   0.0508,
+   0.0459,
+   0.0444,
+   0.0269,
+   0.0268,
+   0.0206,
+   0.0214,
+   0.0132,
+   0.0239,
+   0.0116,
+   0.0146
+  ],
+  "blocks_16_plus": 0.0025,
+  "blocks_to_half": 3
+ },
+ "reset_state": {
+  "by_block": [
+   0.1411,
+   0.0944,
+   0.0595,
+   0.0415,
+   0.0313,
+   0.0163,
+   0.0152,
+   0.0189,
+   0.0092,
+   0.0118,
+   0.002,
+   0.0061,
+   0.0025,
+   0.0091,
+   0.0036,
+   0.0033
+  ],
+  "blocks_16_plus": 0.0007,
+  "blocks_to_half": 2
+ },
+ "classes": [
+  "letter",
+  "digit",
+  "space",
+  "newline",
+  "tag <>",
+  "bracket []",
+  "brace {}",
+  "pipe or equals",
+  "quote",
+  "ampersand or semicolon",
+  "other punctuation",
+  "non-ASCII"
+ ],
+ "class_share": [
+  0.7205,
+  0.0189,
+  0.1359,
+  0.0096,
+  0.0055,
+  0.038,
+  0.0013,
+  0.0084,
+  0.0094,
+  0.0121,
+  0.0346,
+  0.0058
+ ],
+ "class_base_loss": [
+  1.9107,
+  3.3741,
+  0.5625,
+  1.2237,
+  0.185,
+  1.0103,
+  2.5701,
+  1.1374,
+  1.7698,
+  1.3321,
+  2.5862,
+  3.6239
+ ],
+ "foreign_state_by_class": [
+  0.1135,
+  0.2046,
+  0.0856,
+  1.1128,
+  0.2983,
+  0.5884,
+  0.2322,
+  1.3769,
+  0.8698,
+  0.5928,
+  0.7277,
+  0.2568
+ ],
+ "open": {
+  "template": {
+   "share_open": 0.0107,
+   "auc_whole_state": 0.9998
+  },
+  "link": {
+   "share_open": 0.1734,
+   "auc_whole_state": 0.9977,
+   "edit": {
+    "block": 53,
+    "recipients": 195,
+    "donors": 61,
+    "closer_prob_when_closed": 0.00883,
+    "closer_prob_when_open": 0.0575,
+    "whole_from_open": {
+     "closer_prob_change": 0.01081,
+     "loss_added": 0.2777
+    },
+    "whole_from_closed": {
+     "closer_prob_change": 0.00066,
+     "loss_added": 0.2152
+    }
+   }
+  }
+ }
+}

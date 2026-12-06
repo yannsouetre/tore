@@ -118,8 +118,8 @@ Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wiki
 | GPT, full context | 4 | 1.647 (1.614–1.726) | 1.966 |
 | Tore v1b on top of full attention | 2 | 1.701 (1.669–1.733) | 2.051 |
 | **Tore v1b** (competitive slots with identities, see below) | 5 | **1.711** (1.708–1.714) | **1.690** |
-| Windowed GPT + GRU memory (control) | 3 | 1.737 (1.733–1.740) | 1.720 |
-| Tore v0 | 3 | 1.752 (1.749–1.754) | 1.736 |
+| Windowed GPT + GRU memory (control) | 4 | 1.736 (1.733–1.740) | 1.720 |
+| Tore v0 | 4 | 1.751 (1.748–1.754) | 1.736 |
 | GPT, windowed (two more layers, no memory) | 3 | 1.764 (1.763–1.767) | 1.753 |
 | Tore v1b, plasma reset at every block | 2 | 1.773 (1.772–1.773) | 1.760 |
 | Tore v0, plasma reset at every block | 1 | 1.774 | 1.760 |
@@ -128,7 +128,7 @@ Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wiki
 - **With a short window, Tore v1b beats the GRU control on five seeds out of five.** The two ranges do not touch: the worst Tore v1b seed is 0.019 bits better than the best GRU seed. Tore v0 had lost to the same control.
 - **The gain comes from persistence.** Reset the plasma at every block and the same model falls to 1.773, the level of the models with no memory, on both seeds.
 - **It does not improve a GPT that already sees everything.** On top of full attention Tore v1b is worse than the full-context GPT (1.701 against 1.647), while a GRU on top of full attention is slightly better (1.610, one seed). Inside the reach of attention the plasma has nothing to add, and here it costs something; we do not know why. Runs with full attention are also much noisier than the others.
-- **So the plasma replaces attention where attention does not reach; it does not complement it.** With a 16-byte window Tore v1b recovers 46% of the gap between the windowed and the full-context GPT (the GRU 23%, Tore v0 10%). It stays 0.064 bits behind full attention at the training length, and is 0.28 bits ahead at twice that length, where the full-attention models break down.
+- **So the plasma replaces attention where attention does not reach; it does not complement it.** With a 16-byte window Tore v1b recovers 46% of the gap between the windowed and the full-context GPT (the GRU 24%, Tore v0 11%). It stays 0.064 bits behind full attention at the training length, and is 0.28 bits ahead at twice that length, where the full-attention models break down.
 - **Without slot identities the plasma is dead.** In Tore v1 the gates open once, at the first block, and never again; replacing the whole plasma changes nothing. That model is a windowed GPT with fewer layers, which is why it is last.
 
 ### What the slots do on text
@@ -139,9 +139,11 @@ Three saved Tore v1b models, examined on held-out text with `slots_text.py`. The
 - **Slots sort themselves by timescale.** In each model one slot is rewritten in 40 to 47% of the blocks, while 8 to 10 of the 16 slots keep their content for more than 128 bytes, and some for 300 to 400. Slots that keep content longer have effects that last longer (rank correlation 0.71 over the 33 slots that matter).
 - **Some slots react to a kind of markup.** In each model, 3 to 5 slots have a gate that opens much more often on blocks containing `<`, `>`, `{{`, `==`, `'''` or `http` (a difference of 0.4 to 0.64 in gate opening).
 - **Most slots matter, none dominates.** 9 to 13 of the 16 slots change the predictions when replaced alone; the largest single effect is 11 to 17% of the effect of the whole plasma.
+- **In Tore v0 the sixteen slots are sixteen copies.** Replacing any one of them changes nothing, replacing all of them costs 0.13 bits, and every slot gives the same probe score to the third decimal. The first version never had a slot structure on text, which is why more slots did not help it. Slots that differ are specific to the competitive version.
+- **The GRU control carries context too, over a similar distance.** A foreign GRU state costs 0.19 bits over the next 64 bytes and 0.03 over the following 192. Keeping context for a few hundred bytes is not specific to Tore.
 - **Writing is graded on text**: 62 to 63% of gate openings are near 0 or near 1, the rest in between. The all-or-none storage seen on the working-memory task does not carry over.
 
-What this does not establish yet: the link between a gate and a kind of markup is a correlation; nothing says what a slot *holds*; and the same analysis has not been run on the GRU control, so none of it is known to be specific to Tore. Memory cells that track quotes, brackets or line length were found in LSTMs trained on text in 2015 (Karpathy et al., [arXiv:1506.02078](https://arxiv.org/abs/1506.02078)); structure of this kind is expected of gated memories. The suite `slot_roles` tests what the state knows (is a template or a link open?), whether editing the one slot that knows it changes the prediction of the closing bracket and little else, and how the GRU state compares.
+What this does not establish yet: the link between a gate and a kind of markup is a correlation, and nothing says what a slot *holds*. The first targeted edits were run on the controls only (the saved Tore v1b models could not be read in that session): the GRU state tells whether a link is open (probe AUC 0.998), and giving a text the whole GRU state of a text where a link is open moves the probability of the closing bracket 22% of the way, against 1% with a donor where no link is open. So reading the state and editing it whole work on a GRU; if Tore v1b has something specific, it has to be at the level of single slots. Memory cells that track quotes, brackets or line length were found in LSTMs trained on text in 2015 (Karpathy et al., [arXiv:1506.02078](https://arxiv.org/abs/1506.02078)); structure of this kind is expected of gated memories. The suite `slot_roles` tests what the state knows (is a template open, has it been open for longer than local attention can see, is a link open?), and compares three edits in Tore v1b and in the GRU: the whole state, one direction of the state, one slot.
 
 Earlier and smaller tests on Shakespeare showed no gain, and could not have shown one: on that corpus even full attention did not beat a short window. They are in [`docs/RESULTS.md`](docs/RESULTS.md).
 
