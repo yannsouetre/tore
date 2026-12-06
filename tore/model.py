@@ -37,6 +37,8 @@ class ToreConfig:
     gate_bias: float = -1.0   # initial bias of the confinement gate (negative = retention)
     core: str = "torus"       # "torus" = Tore v0 loop; "slots" = Tore v1; "gru" = classic recurrent memory (control)
     slot_id: bool = False     # v1 only: a fixed learned identity per slot, to stop slots from collapsing together
+    read_top: int = 0         # 0 = every token reads all slots; n = each high layer reads only n slots per token
+    hard_gate: bool = False   # v1 only: the gate of a slot is exactly 0 or 1 (straight-through gradient)
 
 
 def causal_mask(T: int, window: Optional[int], device) -> torch.Tensor:
@@ -78,9 +80,14 @@ class SelfAttention(nn.Module):
 
 
 class CrossAttention(nn.Module):
-    def __init__(self, d: int, h: int):
+    """Reading of the plasma by the tokens. With top > 0 the reading is a bottleneck: each token reads only
+    `top` slots, the same for all heads (sparse forward pass, gradient of the dense attention)."""
+
+    def __init__(self, d: int, h: int, top: int = 0):
         super().__init__()
         self.h = h
+        self.top = top
+        self.record, self.counts = False, None        # counts[k]: how many times slot k was read
         self.q = nn.Linear(d, d, bias=False)
         self.kv = nn.Linear(d, 2 * d, bias=False)
         self.proj = nn.Linear(d, d)
@@ -90,7 +97,18 @@ class CrossAttention(nn.Module):
         S = mem.shape[1]
         q = self.q(x).view(B, T, self.h, C // self.h).transpose(1, 2)
         k, v = self.kv(mem).view(B, S, 2, self.h, C // self.h).permute(2, 0, 3, 1, 4)
-        y = F.scaled_dot_product_attention(q, k, v)
+        if not self.top:
+            y = F.scaled_dot_product_attention(q, k, v)
+        else:
+            score = (q @ k.transpose(-1, -2)).mean(1, keepdim=True) * (C // self.h) ** -0.5     # (B, 1, T, S)
+            soft = score.softmax(-1)
+            keep = torch.zeros_like(soft).scatter_(-1, soft.topk(self.top, dim=-1).indices, 1.0)
+            hard = soft * keep
+            hard = hard / hard.sum(-1, keepdim=True)
+            if self.record:
+                c = keep.detach().sum((0, 1, 2)).cpu()
+                self.counts = c if self.counts is None else self.counts + c
+            y = (hard.detach() + soft - soft.detach()) @ v
         return self.proj(y.transpose(1, 2).reshape(B, T, C))
 
 
@@ -117,7 +135,7 @@ class TokenBlock(nn.Module):
         if cross:
             self.ln_x = nn.LayerNorm(d)
             self.ln_m = nn.LayerNorm(d)
-            self.cross = CrossAttention(d, cfg.n_head)
+            self.cross = CrossAttention(d, cfg.n_head, cfg.read_top)
         else:
             self.cross = None
 
@@ -198,6 +216,7 @@ class SlotCore(nn.Module):
         self.gate = nn.Linear(2 * d, 1)
         self.mass = nn.Parameter(torch.ones(()))
         self.slot_id = nn.Parameter(torch.randn(1, cfg.k_slots, d) * 0.5) if cfg.slot_id else None
+        self.hard = cfg.hard_gate
         nn.init.constant_(self.gate.bias, cfg.gate_bias - 1.0)
         self.record, self.trace = False, []
 
@@ -215,6 +234,8 @@ class SlotCore(nn.Module):
             u = (a @ vx) / (mass + 1e-6)
             z = torch.cat([ctx, u], dim=-1)
             g = torch.sigmoid(self.gate(z) + self.mass * mass)
+            if self.hard:                                   # a slot is either kept exactly or rewritten entirely
+                g = (g > 0.5).to(g.dtype) + g - g.detach()
             if self.record:
                 self.trace.append(g.detach().squeeze(-1))
             W = (1 - g) * W + g * self.ln_c(self.cand(z))
@@ -337,6 +358,9 @@ def variants(extra_ref_layers: int = 1, **kw):
         "inertial": ToreConfig(reset_plasma=True, **kw),              # decisive ablation
         "tore_v1": ToreConfig(core="slots", **kw),                    # competitive slots, all-or-none gate
         "tore_v1b": ToreConfig(core="slots", slot_id=True, **kw),     # v1 + slot identities
+        "tore_v1c": ToreConfig(core="slots", slot_id=True, read_top=1, **kw),    # v1b + each high layer reads ONE slot per token
+        "tore_v1c2": ToreConfig(core="slots", slot_id=True, read_top=2, **kw),   # the same with two slots per token
+        "tore_v1d": ToreConfig(core="slots", slot_id=True, read_top=1, hard_gate=True, **kw),   # v1c + gates exactly 0 or 1
         "tore_v1b_inertial": ToreConfig(core="slots", slot_id=True, reset_plasma=True, **kw),   # v1b without persistence
         "tore_v1b_full": ToreConfig(core="slots", slot_id=True, **{**kw, "window": None}),      # v1b with full attention
         "gru": ToreConfig(core="gru", **kw),                          # control: classic recurrent memory

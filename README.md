@@ -219,7 +219,7 @@ python probe.py runs/z5_tore_s0 --T 256                      # confinement time
 python tools/make_results.py                                 # rebuilds the tables, the figure and the page
 ```
 
-Variants: `tore` (v0), `tore_v1` (competitive slots), `tore_v1b` (v1 with slot identities), `tore_v1b_inertial` (v1b with its plasma reset at every block), `tore_v1b_full` (v1b on top of full attention), `inertial` (v0 with its plasma reset at every block), `gru` (classic recurrent memory, a control), `gru_full` (the same on top of full attention), `gpt_windowed`, `gpt_full`.
+Variants: `tore` (v0), `tore_v1` (competitive slots), `tore_v1b` (v1 with slot identities), `tore_v1c` and `tore_v1c2` (v1b where each layer of the high stage reads one slot per token, or two), `tore_v1b_inertial` (v1b with its plasma reset at every block), `tore_v1b_full` (v1b on top of full attention), `inertial` (v0 with its plasma reset at every block), `gru` (classic recurrent memory, a control), `gru_full` (the same on top of full attention), `gpt_windowed`, `gpt_full`.
 Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations), `text:<file>` (next-character prediction) and `bytes:<file>` (next-byte prediction, for large corpora).
 
 ### Larger experiments on a free GPU
@@ -236,7 +236,8 @@ python experiments.py workspace --device cuda --jobs 3  # the working-memory bat
 python experiments.py workspace2 --device cuda --jobs 3 # slot identities, more seeds (done)
 python experiments.py v1_language --device cuda        # Tore v1 and v1b on enwik8 (done)
 python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b real, and what is it made of? (done)
-python experiments.py slot_roles --device cuda          # what the state knows on text, and targeted edits
+python experiments.py slot_roles --device cuda          # what the state knows on text, and targeted edits (done)
+python experiments.py last_attempt --device cuda        # last attempt: a bottleneck on reading
 ```
 
 ## Repository layout

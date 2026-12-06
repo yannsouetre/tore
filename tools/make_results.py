@@ -16,10 +16,11 @@ import matplotlib.pyplot as plt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAMES = {"tore": "Tore", "gpt_full": "GPT, full context", "inertial": "Inertial ablation",
          "gpt_windowed": "GPT, windowed", "gru": "Windowed GPT + GRU memory", "tore_v1": "Tore v1 (competitive slots)", "tore_v1b": "Tore v1b (v1 + slot identities)",
-         "tore_v1b_inertial": "Tore v1b, plasma reset at every block", "tore_v1b_full": "Tore v1b with full attention",
+         "tore_v1c": "Tore v1c (v1b reading one slot per token)", "tore_v1c2": "Tore v1c2 (v1b reading two slots per token)",
+         "tore_v1d": "Tore v1d (v1c with all-or-none gates)", "tore_v1b_inertial": "Tore v1b, plasma reset at every block", "tore_v1b_full": "Tore v1b with full attention",
          "gru_full": "Full-context GPT + GRU memory"}
 COLORS = {"tore": "#257de0", "gpt_full": "#f47230"}   # validated categorical slots 1 and 2
-ORDER = ["tore_v1b_full", "gru_full", "tore_v1b", "tore_v1b_inertial", "tore_v1", "tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
+ORDER = ["tore_v1b_full", "gru_full", "tore_v1b", "tore_v1c", "tore_v1c2", "tore_v1d", "tore_v1b_inertial", "tore_v1", "tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
 
 
 def load(folder):

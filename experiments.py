@@ -93,6 +93,11 @@ SUITES = {
                    (f"{LANG_L} --variant gru --seed 3 --save", "slots_roles"),
                    (f"{LANG_L} --variant tore --seed 3 --save", "slots_roles"),
                    (f"{LANG_L} --variant tore_v1 --seed 2 --save", "slots_roles")],
+    # Last attempt on the architecture (6 December 2026): a bottleneck on reading. Each high layer reads one slot
+    # per token (tore_v1c) or two (tore_v1c2). Does the code become local to slots on text, and at what price?
+    "last_attempt": [(f"{LANG_L} --variant tore_v1c --seed 0 --save", "slots_all"),
+                     (f"{LANG_L} --variant tore_v1c --seed 1 --save", "slots_all"),
+                     (f"{LANG_L} --variant tore_v1c2 --seed 0 --save", "slots_all")],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -128,7 +133,7 @@ def run(job, device, env):
     script = "workspace.py" if probe == "workspace" else "train.py"
     stem = stem_of(args, script)
     need = not os.path.exists(stem + ".json")
-    if probe == "slots_roles" and not need and not os.path.exists(stem + ".pt"):
+    if probe in ("slots_roles", "slots_all") and not need and not os.path.exists(stem + ".pt"):
         # The results are there but the saved model is not (it was not saved, or Google Drive is not connected):
         # the results are kept and a copy is trained under the name "saved".
         args += " --name saved"
@@ -138,10 +143,10 @@ def run(job, device, env):
     if need:
         print("start", stem, flush=True)
         subprocess.run([sys.executable, script, *shlex.split(args), "--device", device], check=True, env=env)
-    if probe == "slots_text" and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_slots.json"):
+    if probe in ("slots_text", "slots_all") and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_slots.json"):
         subprocess.run([sys.executable, "slots_text.py", stem, "--device", device], check=True, env=env,
                        stdout=subprocess.DEVNULL)
-    if probe == "slots_roles" and os.path.exists(stem + ".pt") and not roles_done(stem):
+    if probe in ("slots_roles", "slots_all") and os.path.exists(stem + ".pt") and not roles_done(stem):
         print("roles", stem, flush=True)
         subprocess.run([sys.executable, "slots_roles.py", stem, "--device", device], check=True, env=env,
                        stdout=subprocess.DEVNULL)
@@ -160,7 +165,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     if "language" in a.suites and not os.path.exists(TEXT):
         urllib.request.urlretrieve(TEXT_URL, TEXT)
-    if any(s in a.suites for s in ("language_large", "decisive", "v1_language", "v1b_language", "slot_roles")) and not os.path.exists(ENWIK8):
+    if any(s in a.suites for s in ("language_large", "decisive", "v1_language", "v1b_language", "slot_roles", "last_attempt")) and not os.path.exists(ENWIK8):
         urllib.request.urlretrieve(ENWIK8_URL, ENWIK8 + ".zip")
         with zipfile.ZipFile(ENWIK8 + ".zip") as z:
             z.extract("enwik8", "data")

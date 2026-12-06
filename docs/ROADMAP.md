@@ -6,7 +6,7 @@ Copyright (c) 2026 Yann Souetre. CC BY 4.0. Read this file, [SPEC.md](SPEC.md) a
 
 Done: model v0, v1 and v1b with their ablations and a GRU control, tasks (running sum, S5, text or bytes, working memory), training with evaluation by position and by length, confinement probes, the working-memory battery, an analysis of the slots on text (`slots_text.py`, written, tested only on a toy model), a resumable experiment runner, a Colab notebook that keeps results on Google Drive, README, presentation page, results file, licenses. All numbers are in [RESULTS.md](RESULTS.md).
 
-Nothing is prepared for Colab: a decision is pending (see "Next steps").
+Prepared for Colab: `experiments.py last_attempt`, the last run of the project (see "Next steps").
 
 ## Fifth session: slot identities (6 December 2026)
 
@@ -143,13 +143,35 @@ Rule of the project: say as soon as it looks pointless. As of 6 December 2026, l
 - **Verdict.** The project is not pointless as a small, honest study: it has two positive results and several clean negative ones. As a route to its underlying question it has reached its ceiling with this architecture: more runs of Tore v1b will not change the picture. Continuing only makes sense with a different question or a real change of architecture, and the prior that a GRU will again do as well should be taken as high.
 - Nothing here bears on consciousness.
 
-## Next steps: a decision to take
+## Next steps: one last run, then stop (decision of 6 December 2026)
 
-Nothing is prepared. Three options, as of 6 December:
+The last architectural attempt was chosen, and the project stops after it.
 
-1. **Stop here and write it up.** README and page already tell the story; what is missing is a short closing section and making the repository public. Cheapest, and the results (including the negative ones) are worth keeping.
-2. **One last attempt on the architecture, aimed at the failure.** On text the code is spread over slots because nothing forces it to be local. Options: make the high stage read few slots at a time (a hard bottleneck on reading), or close the loop so that the plasma conditions the low stage (Tore v2). This makes locality a design choice more than an emergent property, and the GRU-with-one-direction control stays the bar.
-3. **Change the question**: computation in the plasma during a delay (direction 3 below), or the comparison with a looped transformer on the working-memory battery (direction 5). Both are cheap to try on the synthetic task; both may end with "a GRU does it too".
+**`experiments.py last_attempt`** (prepared, Colab, about two hours). On text the plasma of Tore v1b spreads its information over many slots because nothing forces it to be local. Tore v1c adds a bottleneck on reading: in each layer of the high stage a token reads **one slot only**, the same for all heads (sparse forward pass, gradient of the dense attention). Two seeds of `tore_v1c`, one seed of `tore_v1c2` (two slots per token), each saved and put through `slots_text.py` and `slots_roles.py` (which now also records how often each slot is read).
+
+Written before the run:
+
+- **Success**: for the state "template open for at least 96 bytes", the best single slot of Tore v1c moves the prediction at least as far as one direction of the GRU state did (0.40 of the way, 0.015 bits of damage), in both seeds, and the model is not worse than the GRU control (1.736 bits per byte).
+- **Partial**: the best slot does clearly better than in Tore v1b (0.25 or more, against 0.09 to 0.16) and the slots taken one by one add up to most of the whole-plasma effect. Then locality can be forced, at a price to be stated.
+- **Failure**: anything else. The project stops either way after this run; in case of failure the conclusion written on 6 December stands unchanged.
+
+On toy models (synthetic marked-up text, 320 k parameters) Tore v1c trains normally and is edited slot by slot about as well as the toy Tore v1b, which was already local; the toy does not predict the outcome on text. A variant with gates forced to exactly 0 or 1 (`tore_v1d`) lost its plasma on the toy (gates never open) and is not in the run.
+
+## After Tore: the new target (6 December 2026)
+
+The target changes. Taking into account the known variants of GPT architectures, which innovative and bold addition or circuit deserves a test, still with the aim of making something emerge and be maintained? Not for a performance gain, but without a large loss either (the value of an emergence may exceed a loss of performance).
+
+What Tore taught, to carry over: (1) a persistent state is banal, a GRU has it; (2) maintenance, readout and causal editing do not tell a special state from an ordinary one; (3) a memory adds nothing to a model that already sees everything, so the test must run on a full-context GPT; (4) every claim needs a control that could do the same thing more simply.
+
+A quick search on 6 December (titles and abstracts only, to be read properly before anything is built) shows how crowded the neighbourhood is: a State Stream Transformer (arXiv:2501.18356, January 2025) already reports "emergent metacognitive behaviours through latent state persistence", which is close to the starting intuition of this project; feeding a model's own states back to its input is an active line (LIFT, arXiv:2609.38149; closed-loop transformers, arXiv:2511.21882); and post-trained language models were reported in 2026 to carry an internal representation of their own input surprise that modulates output entropy (arXiv:2605.25459).
+
+Candidate circuits proposed by Claude, none started:
+
+1. **An error loop (recommended).** A GPT never receives what it had predicted: at each position it gets the token, not how wrong it was about it. Circuit: a first pass predicts; a second pass of the same network reads each token together with the error of the first pass on that token (observed embedding minus expected embedding, and the surprisal), and a few leaky integrators of that error at different timescales are broadcast to all layers as gains. The thing maintained is a state about the model itself: how well it is predicting this text. Tests: no loss against the same network fed with errors from another text; whether that state predicts the model's own coming errors better than probes on a plain GPT; recovery after a change of regime in the text; whether injecting "surprise" raises the entropy of the predictions. Known relative: surprisal-driven feedback in LSTMs, tested on enwik8 (Rocki, 2016, arXiv:1608.06027). A plain memory cannot do this, because it does not see the errors; but a plain GPT may already estimate its own surprise, which is the control to beat.
+2. **A phase plasma (bolder, riskier).** A small bank of coupled oscillators, whose state space is literally a torus: phases advance on their own at learned frequencies, are pushed by the tokens, and are read by the tokens through sines and cosines. Unlike a slot memory, the state keeps moving with no input. What could emerge: clocks at several timescales, phase resets at events, groups that lock together. Relatives to check: coupled oscillatory RNNs, Kuramoto oscillatory neurons.
+3. **An attention schema.** A small recurrent state trained to predict the model's own next attention pattern and allowed to bias it: a model of its own attention, after Graziano's theory. Relatives to check: attention schema in reinforcement-learning agents.
+
+How to proceed: start with a proper literature review of the chosen candidate, then a prototype in a new repository or a new folder, one Colab session per question, with the control and the stop criterion written first.
 
 ## Bolder directions (proposed on 6 December, to question the initial leads)
 

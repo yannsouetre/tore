@@ -169,12 +169,20 @@ def main():
             return (cur + step[:, None] * vv).reshape(W.shape)
         return fn
 
+    readers = [blk.cross for blk in model.high if blk.cross is not None and blk.cross.top]
+    for c in readers:
+        c.record, c.counts = True, None
     base_l, base_p, S = run(keep=True)
+    for c in readers:
+        c.record = False
     U, d = S.shape[2:]
     init = (model.w0.detach().cpu() if slots else torch.zeros(1, U, d)).expand(n, U, d)
     other = S[torch.arange(n).roll(1), 0]                    # the state of another text at block w0
     res = {"format": 2, "stem": a.stem, "variant": meta["variant"], "T": a.T, "block": B, "units": U, "sequences": n,
            "loss_bits": r4(base_l[:, w0 * B:].mean()), "edit_block": w0, "far_bytes": FAR}
+
+    if readers:                                              # bottleneck models: share of the reads that go to each slot
+        res["read_share"] = [[r4(v) for v in (c.counts / c.counts.sum()).tolist()] for c in readers]
 
     # --- how long does a foreign state hurt?
     def curve(l):

@@ -123,6 +123,10 @@ Training on short sequences, testing on long ones (beyond the reach of local att
 
 A criterion for thought: richness of the state (K × d) × duration of coherence (τ). Hypothesis to test: there is a threshold beyond which state-tracking performance takes off.
 
+## 2c. Tore v1c: a bottleneck on reading (last attempt, 6 December 2026)
+
+Tore v1b with one change in the high stage (`read_top` in `ToreConfig`). In each cross-attention on the plasma, the scores of the heads are averaged, and each token keeps only its `read_top` best slots (1 for `tore_v1c`, 2 for `tore_v1c2`), the same for all heads; the weights are renormalised over the slots kept. The forward pass uses this sparse reading; the gradient is that of the dense attention (straight-through). `CrossAttention.record` counts how often each slot is read. `hard_gate` (variant `tore_v1d`) forces the write gate of a slot to exactly 0 or 1 in the same way; on a toy model its plasma died, and it was not run on text.
+
 ## 8. Related work (2026)
 
 - J-space, Anthropic, July 2026: https://technologyreview.com/2026/07/09/1140293/anthropic-found-a-hidden-space-where-claude-puzzles-over-concepts
