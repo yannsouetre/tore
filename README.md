@@ -108,25 +108,40 @@ That last point about readability is the reason the design includes a readabilit
 
 Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-## On language: the first version loses to a classic memory, the third is ahead of it
+## On language: a memory for what attention cannot see
 
-Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through a memory. 4,000 steps. Loss in bits per byte, lower is better:
+Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through a memory. 4,000 steps. Loss in bits per byte, lower is better; in brackets, the lowest and highest seed.
 
 | Model | Seeds | At the training length (512 bytes) | At twice that length |
 |---|---|---|---|
-| GPT, full context (its two seeds: 1.61 and 1.73) | 2 | 1.670 | 1.986 |
-| **Tore v1b** (competitive slots with identities, see below) | 2 | **1.713** | **1.693** |
-| Windowed GPT + GRU memory (control) | 3 | 1.737 | 1.720 |
-| Tore v0 | 3 | 1.752 | 1.736 |
-| GPT, windowed (two more layers, no memory) | 3 | 1.764 | 1.753 |
-| Tore v0, inertial ablation | 1 | 1.774 | 1.760 |
-| Tore v1 (competitive slots, no identities) | 2 | 1.793 | 1.783 |
+| Full-context GPT + GRU memory | 1 | 1.610 | 1.982 |
+| GPT, full context | 4 | 1.647 (1.614–1.726) | 1.966 |
+| Tore v1b on top of full attention | 2 | 1.701 (1.669–1.733) | 2.051 |
+| **Tore v1b** (competitive slots with identities, see below) | 5 | **1.711** (1.708–1.714) | **1.690** |
+| Windowed GPT + GRU memory (control) | 3 | 1.737 (1.733–1.740) | 1.720 |
+| Tore v0 | 3 | 1.752 (1.749–1.754) | 1.736 |
+| GPT, windowed (two more layers, no memory) | 3 | 1.764 (1.763–1.767) | 1.753 |
+| Tore v1b, plasma reset at every block | 2 | 1.773 (1.772–1.773) | 1.760 |
+| Tore v0, plasma reset at every block | 1 | 1.774 | 1.760 |
+| Tore v1 (competitive slots, no identities) | 3 | 1.792 (1.790–1.795) | 1.782 |
 
-- **Tore v0 has a small, real lead over the windowed GPT, and a classic memory beats it.** The control replaces the Tore loop with a GRU, a mechanism from 2014. It beats Tore v0 on all three seeds, by 0.015 bits on average. A larger plasma does not help (64 slots, one seed). As a performance idea, Tore v0 is refuted.
-- **Tore v1b is ahead of the GRU control, on two seeds.** The gap is 0.025 bits; the worse of its two seeds is 0.019 bits better than the best GRU seed, and seeds of one model differ by less than 0.01. At twice the training length it is the best of all models.
-- **The slot identities make the whole difference.** The same model without them (Tore v1) is the worst of the table, behind the windowed GPT that has no memory at all. We do not know why yet.
-- **How close this comes to full attention is uncertain.** Against the mean of the two full-context runs, Tore v1b recovers 54% of the gap between the windowed and the full-context GPT (the GRU 28%, Tore v0 13%). But those two runs are 0.11 bits apart, and Tore v1b is better than one of them.
-- **Not checked yet**: more than two seeds; that the lead comes from persistence (Tore v1b with its plasma reset at every block); what the slots hold on text (these models were not saved). The suite `v1b_language` does all three, and puts Tore v1b on top of full attention.
+- **With a short window, Tore v1b beats the GRU control on five seeds out of five.** The two ranges do not touch: the worst Tore v1b seed is 0.019 bits better than the best GRU seed. Tore v0 had lost to the same control.
+- **The gain comes from persistence.** Reset the plasma at every block and the same model falls to 1.773, the level of the models with no memory, on both seeds.
+- **It does not improve a GPT that already sees everything.** On top of full attention Tore v1b is worse than the full-context GPT (1.701 against 1.647), while a GRU on top of full attention is slightly better (1.610, one seed). Inside the reach of attention the plasma has nothing to add, and here it costs something; we do not know why. Runs with full attention are also much noisier than the others.
+- **So the plasma replaces attention where attention does not reach; it does not complement it.** With a 16-byte window Tore v1b recovers 46% of the gap between the windowed and the full-context GPT (the GRU 23%, Tore v0 10%). It stays 0.064 bits behind full attention at the training length, and is 0.28 bits ahead at twice that length, where the full-attention models break down.
+- **Without slot identities the plasma is dead.** In Tore v1 the gates open once, at the first block, and never again; replacing the whole plasma changes nothing. That model is a windowed GPT with fewer layers, which is why it is last.
+
+### What the slots do on text
+
+Three saved Tore v1b models, examined on held-out text with `slots_text.py`. The three agree closely.
+
+- **The plasma carries something specific to the text.** Replace it with the plasma of another text and the loss rises by 0.21 bits per byte over the next 64 bytes, 0.05 over the following 192, and almost nothing after. Resetting it to its initial value costs about half as much: a wrong context is worse than none.
+- **Slots sort themselves by timescale.** In each model one slot is rewritten in 40 to 47% of the blocks, while 8 to 10 of the 16 slots keep their content for more than 128 bytes, and some for 300 to 400. Slots that keep content longer have effects that last longer (rank correlation 0.71 over the 33 slots that matter).
+- **Some slots react to a kind of markup.** In each model, 3 to 5 slots have a gate that opens much more often on blocks containing `<`, `>`, `{{`, `==`, `'''` or `http` (a difference of 0.4 to 0.64 in gate opening).
+- **Most slots matter, none dominates.** 9 to 13 of the 16 slots change the predictions when replaced alone; the largest single effect is 11 to 17% of the effect of the whole plasma.
+- **Writing is graded on text**: 62 to 63% of gate openings are near 0 or near 1, the rest in between. The all-or-none storage seen on the working-memory task does not carry over.
+
+What this does not establish yet: the link between a gate and a kind of markup is a correlation; nothing says what a slot *holds*; and the same analysis has not been run on the GRU control, so none of it is known to be specific to Tore. Memory cells that track quotes, brackets or line length were found in LSTMs trained on text in 2015 (Karpathy et al., [arXiv:1506.02078](https://arxiv.org/abs/1506.02078)); structure of this kind is expected of gated memories. The suite `slot_roles` tests what the state knows (is a template or a link open?), whether editing the one slot that knows it changes the prediction of the closing bracket and little else, and how the GRU state compares.
 
 Earlier and smaller tests on Shakespeare showed no gain, and could not have shown one: on that corpus even full attention did not beat a short window. They are in [`docs/RESULTS.md`](docs/RESULTS.md).
 
@@ -167,8 +182,9 @@ Five seeds for Tore v1b, Tore v1 and the GRU control, three for the others. 8,00
 - Few seeds, so the spread is only indicative.
 - The GPT baselines were not tuned, and they are matched in parameters, not in compute.
 - Runs were stopped at a fixed number of steps, not at convergence.
-- On language, the lead of Tore v1b over the GRU control rests on two seeds, has no ablation behind it yet, and is 0.025 bits per byte on a 7 M parameter model. Full attention is still better at the training length.
-- Nothing is known yet about what the slots hold on text. The structure seen so far is on a synthetic task with tiny models.
+- On language the lead of Tore v1b over the GRU control is solid at this scale (five seeds, ablation) and small: 0.027 bits per byte on a 7 M parameter model with a 16-byte window. It says nothing about models that see their whole context: there the plasma did not help.
+- What the slots hold on text is not known. Timescales and gate triggers are described; contents are not, and the GRU control has not been examined the same way.
+- The structure on the working-memory task is on a synthetic task with tiny models.
 - One Tore v1b run out of five fails completely on the working-memory task.
 - **The mechanism is not new.** Tore v1b is close to two published recurrent memories: Recurrent Independent Mechanisms (Goyal et al., 2019, [arXiv:1909.10893](https://arxiv.org/abs/1909.10893)), where modules compete for the input against a null input and stay unchanged when they lose, and Recurrent Entity Networks (Henaff et al., 2017, [arXiv:1612.03969](https://arxiv.org/abs/1612.03969)), where each memory slot has a fixed learned key and a gate. A store with one item per slot is what such memories are designed to produce. What is specific here is the placement inside a GPT, and the tests of maintenance and causal editing. Nothing here bears on consciousness.
 - The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
@@ -200,7 +216,8 @@ python experiments.py decisive --device cuda         # seeds and the GRU control
 python experiments.py workspace --device cuda --jobs 3  # the working-memory battery (done)
 python experiments.py workspace2 --device cuda --jobs 3 # slot identities, more seeds (done)
 python experiments.py v1_language --device cuda        # Tore v1 and v1b on enwik8 (done)
-python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b real, and what is it made of?
+python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b real, and what is it made of? (done)
+python experiments.py slot_roles --device cuda          # what the state knows on text, and targeted edits
 ```
 
 ## Repository layout
@@ -213,6 +230,7 @@ python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore
 | `probe.py` | Confinement time and plasma probes |
 | `workspace.py` | Working-memory task and workspace battery |
 | `slots_text.py` | What the slots do on text: gates, timescales, causal role |
+| `slots_roles.py` | What the state knows on text, targeted edits, comparison with the GRU |
 | `experiments.py` | Named suites of experiments, resumable |
 | `notebooks/tore_colab.ipynb` | The same suites on a free Colab GPU |
 | `test_smoke.py` | Smoke tests |

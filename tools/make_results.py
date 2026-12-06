@@ -68,7 +68,7 @@ def curves(runs, T):
 
 def load_any(folder, prefix):
     files = sorted(glob.glob(os.path.join(ROOT, "runs", folder, prefix + "_*.json")))
-    return [json.load(open(f)) for f in files if not f.endswith(("_probe.json", "_slots.json"))]
+    return [json.load(open(f)) for f in files if not f.endswith(("_probe.json", "_slots.json", "_roles.json"))]
 
 
 def language_tables(runs):

@@ -159,12 +159,15 @@ By test length:
 
 | Model | Seeds | Parameters | 512 characters | 1024 characters |
 |---|---|---|---|---|
-| Tore v1b (v1 + slot identities) | 2 | 6849 k | 1.713 (1.711–1.714) | 1.693 (1.692–1.694) |
-| Tore v1 (competitive slots) | 2 | 6844 k | 1.793 (1.790–1.795) | 1.783 (1.780–1.786) |
+| Tore v1b with full attention | 2 | 6849 k | 1.701 (1.669–1.733) | 2.051 (1.992–2.109) |
+| Full-context GPT + GRU memory | 1 | 6774 k | 1.610 | 1.982 |
+| Tore v1b (v1 + slot identities) | 5 | 6849 k | 1.711 (1.708–1.714) | 1.690 (1.686–1.694) |
+| Tore v1b, plasma reset at every block | 2 | 6849 k | 1.773 (1.772–1.773) | 1.760 (1.760–1.760) |
+| Tore v1 (competitive slots) | 3 | 6844 k | 1.792 (1.790–1.795) | 1.782 (1.780–1.786) |
 | Tore | 3 | 6779 k | 1.752 (1.749–1.754) | 1.736 (1.733–1.737) |
 | Tore (k64) | 1 | 6791 k | 1.751 | 1.736 |
 | Windowed GPT + GRU memory | 3 | 6774 k | 1.737 (1.733–1.740) | 1.720 (1.716–1.722) |
-| GPT, full context | 2 | 6378 k | 1.670 (1.614–1.726) | 1.986 (1.950–2.022) |
+| GPT, full context | 4 | 6378 k | 1.647 (1.614–1.726) | 1.966 (1.885–2.022) |
 | Inertial ablation | 1 | 6779 k | 1.774 | 1.760 |
 | GPT, windowed | 3 | 6378 k | 1.764 (1.763–1.767) | 1.753 (1.752–1.755) |
 
@@ -172,14 +175,28 @@ By quarter of the sequence, at the training length (512 characters):
 
 | Model | Q1 | Q2 | Q3 | Q4 |
 |---|---|---|---|---|
-| Tore v1b (v1 + slot identities) | 1.794 | 1.660 | 1.685 | 1.711 |
-| Tore v1 (competitive slots) | 1.837 | 1.748 | 1.776 | 1.808 |
+| Tore v1b with full attention | 1.807 | 1.648 | 1.663 | 1.686 |
+| Full-context GPT + GRU memory | 1.764 | 1.562 | 1.556 | 1.557 |
+| Tore v1b (v1 + slot identities) | 1.792 | 1.658 | 1.683 | 1.709 |
+| Tore v1b, plasma reset at every block | 1.822 | 1.726 | 1.755 | 1.787 |
+| Tore v1 (competitive slots) | 1.838 | 1.747 | 1.774 | 1.809 |
 | Tore | 1.820 | 1.703 | 1.728 | 1.757 |
 | Tore (k64) | 1.815 | 1.703 | 1.727 | 1.757 |
 | Windowed GPT + GRU memory | 1.812 | 1.686 | 1.712 | 1.739 |
-| GPT, full context | 1.778 | 1.617 | 1.633 | 1.651 |
+| GPT, full context | 1.769 | 1.597 | 1.605 | 1.618 |
 | Inertial ablation | 1.821 | 1.730 | 1.754 | 1.789 |
 | GPT, windowed | 1.813 | 1.719 | 1.746 | 1.779 |
+
+## What the slots do on text
+
+Measured with `slots_text.py` on held-out text of 1,024 bytes. Gate all-or-none: share of gate openings below 0.1 or above 0.9. Half-life: bytes a slot's content survives before half of it is overwritten. Foreign plasma: the whole state is replaced by that of another text, and the loss added afterwards is given by distance. Slots that matter: slots whose replacement adds more than 0.002 bits in the next 4 blocks.
+
+| Run | Loss (bits) | Gate all-or-none | Slots holding content over 128 bytes | Longest median half-life | Foreign plasma: loss added at 0-3 / 4-15 / 16+ blocks | Slots that matter |
+|---|---|---|---|---|---|---|
+| `bytes_tore_v1_s2` | 1.815 | 1.00 | 16 of 16 | 768 bytes (limit 768) | 0.001 / 0.001 / 0.002 | 0 of 16 |
+| `bytes_tore_v1b_s2` | 1.699 | 0.63 | 10 of 16 | 400 bytes (limit 768) | 0.217 / 0.045 / 0.004 | 9 of 16 |
+| `bytes_tore_v1b_s3` | 1.705 | 0.63 | 8 of 16 | 336 bytes (limit 768) | 0.215 / 0.046 / 0.005 | 13 of 16 |
+| `bytes_tore_v1b_s4` | 1.702 | 0.62 | 8 of 16 | 768 bytes (limit 768) | 0.207 / 0.049 / 0.003 | 11 of 16 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 

@@ -84,6 +84,14 @@ SUITES = {
                      (f"{LANG_L} --variant gpt_full --seed 3", False),
                      (f"{LANG_L} --variant tore_v1b --seed 4 --save", "slots_text"),
                      (f"{LANG_L} --variant tore_v1 --seed 2 --save", "slots_text")],
+    # What the state knows on text and what a targeted edit does. The three Tore v1b models and the Tore v1 model
+    # were saved by v1b_language (they are not trained again); a GRU control and a Tore v0 are trained and saved.
+    "slot_roles": [(f"{LANG_L} --variant gru --seed 3 --save", "slots_roles"),
+                   (f"{LANG_L} --variant tore --seed 3 --save", "slots_roles"),
+                   (f"{LANG_L} --variant tore_v1b --seed 2 --save", "slots_roles"),
+                   (f"{LANG_L} --variant tore_v1b --seed 3 --save", "slots_roles"),
+                   (f"{LANG_L} --variant tore_v1b --seed 4 --save", "slots_roles"),
+                   (f"{LANG_L} --variant tore_v1 --seed 2 --save", "slots_roles")],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -117,6 +125,11 @@ def run(job, device, env):
     if probe == "slots_text" and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_slots.json"):
         subprocess.run([sys.executable, "slots_text.py", stem, "--device", device], check=True, env=env,
                        stdout=subprocess.DEVNULL)
+    if probe == "slots_roles" and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_roles.json"):
+        subprocess.run([sys.executable, "slots_roles.py", stem, "--device", device], check=True, env=env,
+                       stdout=subprocess.DEVNULL)
+    if probe == "slots_roles" and not os.path.exists(stem + ".pt"):
+        print("no saved model for", stem, "(analysis skipped)", flush=True)
     if probe is True and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_probe.json"):
         subprocess.run([sys.executable, "probe.py", stem, "--T", "256"], check=True, env=env,
                        stdout=subprocess.DEVNULL)
@@ -132,7 +145,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     if "language" in a.suites and not os.path.exists(TEXT):
         urllib.request.urlretrieve(TEXT_URL, TEXT)
-    if any(s in a.suites for s in ("language_large", "decisive", "v1_language", "v1b_language")) and not os.path.exists(ENWIK8):
+    if any(s in a.suites for s in ("language_large", "decisive", "v1_language", "v1b_language", "slot_roles")) and not os.path.exists(ENWIK8):
         urllib.request.urlretrieve(ENWIK8_URL, ENWIK8 + ".zip")
         with zipfile.ZipFile(ENWIK8 + ".zip") as z:
             z.extract("enwik8", "data")
