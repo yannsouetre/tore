@@ -337,7 +337,10 @@ def variants(extra_ref_layers: int = 1, **kw):
         "inertial": ToreConfig(reset_plasma=True, **kw),              # decisive ablation
         "tore_v1": ToreConfig(core="slots", **kw),                    # competitive slots, all-or-none gate
         "tore_v1b": ToreConfig(core="slots", slot_id=True, **kw),     # v1 + slot identities
+        "tore_v1b_inertial": ToreConfig(core="slots", slot_id=True, reset_plasma=True, **kw),   # v1b without persistence
+        "tore_v1b_full": ToreConfig(core="slots", slot_id=True, **{**kw, "window": None}),      # v1b with full attention
         "gru": ToreConfig(core="gru", **kw),                          # control: classic recurrent memory
+        "gru_full": ToreConfig(core="gru", **{**kw, "window": None}),  # control: GRU memory with full attention
         "gpt_windowed": ToreConfig(use_plasma=False, **ref),          # floor
         "gpt_full": ToreConfig(use_plasma=False, **{**ref, "window": None}),  # baseline
     }

@@ -15,9 +15,11 @@ import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAMES = {"tore": "Tore", "gpt_full": "GPT, full context", "inertial": "Inertial ablation",
-         "gpt_windowed": "GPT, windowed", "gru": "Windowed GPT + GRU memory", "tore_v1": "Tore v1 (competitive slots)", "tore_v1b": "Tore v1b (v1 + slot identities)"}
+         "gpt_windowed": "GPT, windowed", "gru": "Windowed GPT + GRU memory", "tore_v1": "Tore v1 (competitive slots)", "tore_v1b": "Tore v1b (v1 + slot identities)",
+         "tore_v1b_inertial": "Tore v1b, plasma reset at every block", "tore_v1b_full": "Tore v1b with full attention",
+         "gru_full": "Full-context GPT + GRU memory"}
 COLORS = {"tore": "#257de0", "gpt_full": "#f47230"}   # validated categorical slots 1 and 2
-ORDER = ["tore_v1b", "tore_v1", "tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
+ORDER = ["tore_v1b_full", "gru_full", "tore_v1b", "tore_v1b_inertial", "tore_v1", "tore", "gru", "gpt_full", "inertial", "gpt_windowed"]
 
 
 def load(folder):
@@ -66,24 +68,43 @@ def curves(runs, T):
 
 def load_any(folder, prefix):
     files = sorted(glob.glob(os.path.join(ROOT, "runs", folder, prefix + "_*.json")))
-    return [json.load(open(f)) for f in files if not f.endswith("_probe.json")]
+    return [json.load(open(f)) for f in files if not f.endswith(("_probe.json", "_slots.json"))]
 
 
 def language_tables(runs):
-    """Validation loss in bits per character, by test length and by quarter of the sequence."""
+    """Validation loss in bits per character, by test length and by quarter of the sequence (mean over seeds)."""
     lengths = sorted({int(T) for r in runs for T in r["eval"]})
     T0 = str(max(runs[0]["train_T"]))
-    a = ["| Model | Parameters | " + " | ".join(f"{T} characters" for T in lengths) + " |",
-         "|---|---|" + "---|" * len(lengths)]
+    groups = {}
+    for r in runs:
+        groups.setdefault((r["variant"], r.get("name") or ""), []).append(r)
+    a = ["| Model | Seeds | Parameters | " + " | ".join(f"{T} characters" for T in lengths) + " |",
+         "|---|---|---|" + "---|" * len(lengths)]
     b = ["| Model | Q1 | Q2 | Q3 | Q4 |", "|---|---|---|---|---|"]
-    bits = lambda v: f"{v / math.log(2):.3f}"
+    bits = lambda v: v / math.log(2)
+    stat = lambda vals: (f"{st.mean(vals):.3f}" if len(vals) == 1 else f"{st.mean(vals):.3f} ({min(vals):.3f}–{max(vals):.3f})")
     for v in ORDER:
-        for r in runs:
-            if r["variant"] == v:
-                a.append(f"| {NAMES[v]} | {r['params'] / 1e3:.0f} k | "
-                         + " | ".join(bits(r["eval"][str(T)]["loss"]) for T in lengths) + " |")
-                b.append(f"| {NAMES[v]} | " + " | ".join(bits(x) for x in r["eval"][T0]["loss_quarters"]) + " |")
+        for (variant, name), rs in sorted(groups.items()):
+            if variant != v:
+                continue
+            label = NAMES[v] + (f" ({name})" if name else "")
+            a.append(f"| {label} | {len(rs)} | {rs[0]['params'] / 1e3:.0f} k | "
+                     + " | ".join(stat([bits(r["eval"][str(T)]["loss"]) for r in rs]) for T in lengths) + " |")
+            b.append(f"| {label} | " + " | ".join(f"{st.mean(bits(r['eval'][T0]['loss_quarters'][i]) for r in rs):.3f}" for i in range(4)) + " |")
     return "\n".join(a), "\n".join(b), T0
+
+
+def slots_text_table():
+    rows = ["| Run | Loss (bits) | Gate all-or-none | Slots holding content over 128 bytes | Longest median half-life | Foreign plasma: loss added at 0-3 / 4-15 / 16+ blocks | Slots that matter |",
+            "|---|---|---|---|---|---|---|"]
+    for f in sorted(glob.glob(os.path.join(ROOT, "runs", "*", "*_slots.json"))):
+        d = json.load(open(f))
+        w = d["whole_plasma_transplant"]
+        rows.append(f"| `{os.path.basename(f)[:-11]}` | {d['loss_bits']:.3f} | {d['all_or_none']:.2f} | "
+                    f"{d['slots_holding_over_128_bytes']} of {d['slots']} | {max(d['half_life_bytes']):.0f} bytes "
+                    f"(limit {d['half_life_limit_bytes']}) | " + " / ".join(f"{v:.3f}" for v in w.values())
+                    + f" | {d['slots_that_matter']} of {d['slots']} |")
+    return "\n".join(rows) if len(rows) > 2 else None
 
 
 LEAK_LABELS = {"ref": "Reference (8 slots, 2 laps)", "k16": "16 slots", "laps1": "1 lap", "laps4": "4 laps",
@@ -302,8 +323,17 @@ def main():
                    f"{r0['args']['window']} characters for Tore and the windowed models, trained on sequences of "
                    f"{T0} characters for {r0['steps']:,} steps, one seed. "
                    "Validation loss in bits per character: lower is better.", "",
+                   "Where several seeds exist the cell shows the mean and, in brackets, the lowest and highest seed.", "",
                    "By test length:", "", a, "",
                    f"By quarter of the sequence, at the training length ({T0} characters):", "", b, ""]
+    stt = slots_text_table()
+    if stt:
+        md += ["## What the slots do on text", "",
+               "Measured with `slots_text.py` on held-out text of 1,024 bytes. Gate all-or-none: share of gate "
+               "openings below 0.1 or above 0.9. Half-life: bytes a slot's content survives before half of it is "
+               "overwritten. Foreign plasma: the whole state is replaced by that of another text, and the loss "
+               "added afterwards is given by distance. Slots that matter: slots whose replacement adds more than "
+               "0.002 bits in the next 4 blocks.", "", stt, ""]
     if short:
         md += ["## First run: 2,000 steps, one seed (4 December 2026)", "", table(short, [64, 128, 256], 64), ""]
     md += ["## What these results do not show", "",

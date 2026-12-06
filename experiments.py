@@ -8,6 +8,7 @@ Examples:
   python experiments.py language_large --device cuda  # needs a GPU (a Colab T4 is fine)
   python experiments.py decisive --device cuda        # seeds and the GRU control on language
   python experiments.py workspace --device cuda --jobs 3  # the working-memory battery (objective 2)
+  python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b on language real, and what is it made of?
 """
 import argparse
 import os
@@ -71,6 +72,18 @@ SUITES = {
                   + [(f"--out runs/workspace --variant {v} --seed {s}", "workspace") for s in (3, 4) for v in ("tore_v1", "gru")],
     # Tore v1 on language: objective 1, against the runs already made on enwik8.
     "v1_language": [(f"{LANG_L} --variant {v} --seed {s}", False) for s in (0, 1) for v in ("tore_v1b", "tore_v1")],
+    # Is the lead of Tore v1b on language real, does it come from persistence, and does it survive full attention?
+    "v1b_language": [(f"{LANG_L} --variant tore_v1b --seed 2 --save", "slots_text"),
+                     (f"{LANG_L} --variant tore_v1b_inertial --seed 0", False),
+                     (f"{LANG_L} --variant tore_v1b_full --seed 0", False),
+                     (f"{LANG_L} --variant gpt_full --seed 2", False),
+                     (f"{LANG_L} --variant tore_v1b --seed 3 --save", "slots_text"),
+                     (f"{LANG_L} --variant gru_full --seed 0", False),
+                     (f"{LANG_L} --variant tore_v1b_inertial --seed 1", False),
+                     (f"{LANG_L} --variant tore_v1b_full --seed 1", False),
+                     (f"{LANG_L} --variant gpt_full --seed 3", False),
+                     (f"{LANG_L} --variant tore_v1b --seed 4 --save", "slots_text"),
+                     (f"{LANG_L} --variant tore_v1 --seed 2 --save", "slots_text")],
     # More seeds for the controls and for mixed training lengths.
     "seeds": [(f"--task z5 --steps 6000 --out runs/long --variant {v} --seed {s}", False)
               for v in ("inertial", "gpt_windowed") for s in (1, 2)]
@@ -101,6 +114,9 @@ def run(job, device, env):
     if not os.path.exists(stem + ".json"):
         print("start", stem, flush=True)
         subprocess.run([sys.executable, script, *shlex.split(args), "--device", device], check=True, env=env)
+    if probe == "slots_text" and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_slots.json"):
+        subprocess.run([sys.executable, "slots_text.py", stem, "--device", device], check=True, env=env,
+                       stdout=subprocess.DEVNULL)
     if probe is True and os.path.exists(stem + ".pt") and not os.path.exists(stem + "_probe.json"):
         subprocess.run([sys.executable, "probe.py", stem, "--T", "256"], check=True, env=env,
                        stdout=subprocess.DEVNULL)
@@ -116,7 +132,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     if "language" in a.suites and not os.path.exists(TEXT):
         urllib.request.urlretrieve(TEXT_URL, TEXT)
-    if any(s in a.suites for s in ("language_large", "decisive", "v1_language")) and not os.path.exists(ENWIK8):
+    if any(s in a.suites for s in ("language_large", "decisive", "v1_language", "v1b_language")) and not os.path.exists(ENWIK8):
         urllib.request.urlretrieve(ENWIK8_URL, ENWIK8 + ".zip")
         with zipfile.ZipFile(ENWIK8 + ".zip") as z:
             z.extract("enwik8", "data")

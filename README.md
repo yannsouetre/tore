@@ -4,7 +4,7 @@
 
 A GPT thinks in brief shots: it computes one token, freezes what it computed, and starts again. Tore adds a loop that sustains a latent state from one block of tokens to the next, the way a tokamak sustains a plasma.
 
-> **Status: early research prototype.** Small models, a toy task and one small language test. Nothing here is a claim about language models at scale. See [what the results do not show](#what-the-results-do-not-show).
+> **Status: early research prototype.** Small models, synthetic tasks and one language test at 7 M parameters. Nothing here is a claim about language models at scale. See [what the results do not show](#what-the-results-do-not-show).
 
 <p align="center"><img src="assets/architecture.svg" alt="Tore architecture: a standard GPT stack on the left, a recurrent loop holding a persistent plasma on the right" width="620"></p>
 
@@ -108,24 +108,25 @@ That last point about readability is the reason the design includes a readabilit
 
 Every number, per seed, is in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-## On language: a small gain, and a classic memory does better
+## On language: the first version loses to a classic memory, the third is ahead of it
 
-Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through a memory. 4,000 steps, three seeds unless stated. Loss in bits per byte, lower is better:
+Models of about 6.5 M parameters predict the next byte of enwik8 (100 MB of Wikipedia) on sequences of 512 bytes. Tore and the windowed models only see the last 16 bytes at each layer; anything older has to come through a memory. 4,000 steps. Loss in bits per byte, lower is better:
 
-| Model | At the training length (512 bytes) | At twice that length |
-|---|---|---|
-| GPT, full context (two seeds: 1.61 and 1.73) | 1.67 | 1.99 |
-| Windowed GPT + GRU memory (control) | 1.74 | 1.72 |
-| Tore | 1.75 | 1.74 |
-| GPT, windowed (two more layers, no memory) | 1.76 | 1.75 |
-| Inertial ablation (one seed) | 1.77 | 1.76 |
+| Model | Seeds | At the training length (512 bytes) | At twice that length |
+|---|---|---|---|
+| GPT, full context (its two seeds: 1.61 and 1.73) | 2 | 1.670 | 1.986 |
+| **Tore v1b** (competitive slots with identities, see below) | 2 | **1.713** | **1.693** |
+| Windowed GPT + GRU memory (control) | 3 | 1.737 | 1.720 |
+| Tore v0 | 3 | 1.752 | 1.736 |
+| GPT, windowed (two more layers, no memory) | 3 | 1.764 | 1.753 |
+| Tore v0, inertial ablation | 1 | 1.774 | 1.760 |
+| Tore v1 (competitive slots, no identities) | 2 | 1.793 | 1.783 |
 
-- **Tore's lead over the windowed GPT is real but small.** It holds on all three seeds, 0.012 bits on average. It is absent in the first quarter of the sequence, when the plasma is still empty, and present afterwards: the signature one expects from a memory.
-- **A classic recurrent memory does better.** The control replaces the Tore loop with a GRU, a mechanism from 2014. It beats Tore on all three seeds, by 0.015 bits on average, and recovers about twice as much of the gap to full attention.
-- **A larger plasma does not help**: 64 slots instead of 16 change nothing (one seed).
-- **Beyond the training length the models with a memory are the best**, because the full-context GPT breaks down there.
-
-So for carrying information, the tokamak-specific parts of Tore v0 (slots, laps, gate) add nothing over a GRU. The project no longer aims at a performance gain; see the next section.
+- **Tore v0 has a small, real lead over the windowed GPT, and a classic memory beats it.** The control replaces the Tore loop with a GRU, a mechanism from 2014. It beats Tore v0 on all three seeds, by 0.015 bits on average. A larger plasma does not help (64 slots, one seed). As a performance idea, Tore v0 is refuted.
+- **Tore v1b is ahead of the GRU control, on two seeds.** The gap is 0.025 bits; the worse of its two seeds is 0.019 bits better than the best GRU seed, and seeds of one model differ by less than 0.01. At twice the training length it is the best of all models.
+- **The slot identities make the whole difference.** The same model without them (Tore v1) is the worst of the table, behind the windowed GPT that has no memory at all. We do not know why yet.
+- **How close this comes to full attention is uncertain.** Against the mean of the two full-context runs, Tore v1b recovers 54% of the gap between the windowed and the full-context GPT (the GRU 28%, Tore v0 13%). But those two runs are 0.11 bits apart, and Tore v1b is better than one of them.
+- **Not checked yet**: more than two seeds; that the lead comes from persistence (Tore v1b with its plasma reset at every block); what the slots hold on text (these models were not saved). The suite `v1b_language` does all three, and puts Tore v1b on top of full attention.
 
 Earlier and smaller tests on Shakespeare showed no gain, and could not have shown one: on that corpus even full attention did not beat a short window. They are in [`docs/RESULTS.md`](docs/RESULTS.md).
 
@@ -133,31 +134,32 @@ Earlier and smaller tests on Shakespeare showed no gain, and could not have show
 
 Since 5 December 2026 the aim is different: (1) performance must not degrade against a classic GPT, and (2) the persistent state should show an identifiable structure, with something a classic GPT's internal workspace does not have. The underlying question is whether a workspace can be *maintained*, rather than recomputed at every pass as in published looped transformers. No claim about consciousness is made or can be tested; only functional properties are measured.
 
-Two things were built for this:
+Three things were built for this:
 
 - **Tore v1** (`tore_v1`): slots compete for the incoming tokens, and each slot has a single all-or-none gate. A slot whose gate is closed is kept exactly as it is.
+- **Tore v1b** (`tore_v1b`): the same, plus a fixed learned identity per slot, so that two slots can never be in the same situation.
 - **A working-memory battery** (`workspace.py`): key-value pairs to hold across a delay, among distractors, with measures of readout, structure across slots, selectivity, causal editing, maintenance without refresh, ignition and broadcast.
 
-### First results of the battery
+### Results of the battery
 
-Three seeds per model, 8,000 steps, about 320,000 parameters. Chance is 0.06. Cells show the mean and, in brackets, the lowest and highest seed.
+Five seeds for Tore v1b, Tore v1 and the GRU control, three for the others. 8,000 steps, about 320,000 parameters. Chance is 0.06. Cells show the mean and, in brackets, the lowest and highest seed.
 
-| Measure | Tore v1 | Windowed GPT + GRU memory | GPT, full context | Tore v0 |
-|---|---|---|---|---|
-| Accuracy after the trained delay | 0.84 (0.63–1.00) | 0.52 (0.06–0.86) | 1.00 | 0.06 |
-| Accuracy after a delay of 256 tokens | 0.84 (0.63–1.00) | 0.51 (0.06–0.85) | 0.77 (0.65–0.84) | 0.06 |
-| Accuracy with 8 items to hold (trained on at most 6) | 0.69 (0.29–1.00) | 0.30 (0.06–0.51) | 1.00 | 0.06 |
-| Editing one item in the state: its answer follows | 0.61 (0.08–1.00) | 0.30 (0.06–0.69) | no state | 0.07 |
-| Editing one item: the other answers are unchanged | 0.78 (0.49–1.00) | 0.38 (0.06–0.70) | no state | 0.06 |
+| Measure | Tore v1b | Tore v1 | Windowed GPT + GRU memory | GPT, full context | Tore v0 |
+|---|---|---|---|---|---|
+| Runs that learn the task (accuracy above 0.95) | 4 of 5 | 3 of 5 | 0 of 5 | 3 of 3 | 0 of 3 |
+| Accuracy after the trained delay | 0.81 (0.06–1.00) | 0.90 (0.63–1.00) | 0.54 (0.06–0.86) | 1.00 | 0.06 |
+| Accuracy after a delay of 256 tokens | 0.81 (0.06–1.00) | 0.90 (0.63–1.00) | 0.53 (0.06–0.85) | 0.77 (0.65–0.84) | 0.06 |
+| Accuracy with 8 items to hold (trained on at most 6) | 0.79 (0.06–1.00) | 0.81 (0.29–1.00) | 0.28 (0.06–0.51) | 1.00 | 0.06 |
+| Editing one item in the state: its answer follows | 0.76 (0.07–1.00) | 0.76 (0.08–1.00) | 0.33 (0.06–0.69) | no state | 0.07 |
+| Editing one item: the other answers are unchanged | 0.80 (0.06–1.00) | 0.86 (0.49–1.00) | 0.36 (0.06–0.70) | no state | 0.06 |
+| Unseen pairs of key and query type | 0.39 (0.03–0.96) | 0.36 (0.17–0.65) | 0.09 (0.06–0.18) | 0.26 (0.21–0.35) | 0.06 |
 
-- **Tore v0 never learns the task.** Tore v1 does on every seed, more or less completely.
-- **In its best seed, Tore v1 builds a clean store on its own**: each of the 8 keys ends up in exactly one of the 8 slots, every value can be read back, and replacing one slot changes that item's answer and no other (1.00 and 1.00). It holds 8 items although it was trained on at most 6, and nothing is lost after 256 tokens.
-- **At equal accuracy the GRU's memory is entangled.** Tore v1 at 0.89 and the GRU at 0.86: editing one item moves the answer 75% of the time for Tore v1 and 15% for the GRU.
-- **Tore v1 is fragile across seeds.** In one seed out of three the slots never differentiate: all hold the same thing, and the model keeps about one item. In another, three keys share two slots. Accuracy follows directly from how well the slots separate.
-- **Not distinctive.** Holding content for 256 tokens without refresh, ignoring distractors and the sharp input threshold are found in the GRU control too, when it learns.
-- **Failed for every model**: using a stored value with a query type never seen for that key (at most 0.53, and 0.26 for the full-context GPT).
-
-A variant with a fixed identity per slot (`tore_v1b`), meant to stop the slots from collapsing together, is written and untested.
+- **Tore v0 never learns the task.**
+- **With slot identities, four runs out of five build a clean store on their own**, passing 90% accuracy within 1,200 to 1,600 steps: items sit in single slots, replacing one slot changes that item's answer (0.82 to 1.00) and leaves the others alone (0.97 to 1.00), and a state injected from another sequence still drives the answers 256 tokens later (0.94 in all four). Without identities, three runs out of five.
+- **Identities removed one failure and left another.** No Tore v1b run shows slots collapsing onto the same content, which ruined Tore v1 runs. But one Tore v1b run never leaves chance: its gate stays half open on everything, useful or not. Learning is all or nothing.
+- **The GRU control never learns the task fully** in five seeds (best 0.86), and its memory is entangled: at equal accuracy, editing one item moves the answer far less often and disturbs the others.
+- **Two Tore v1b runs answer for pairs of key and query type never seen in training** (0.84 and 0.96). No model did before. The two other good runs do not (0.03 and 0.08), so this is not reliable, and we do not know what separates them.
+- **Not distinctive.** Holding content for 256 tokens without refresh, ignoring distractors and the sharp input threshold are found in the GRU control too, to the extent that it learns.
 
 ## What the results do not show
 
@@ -165,9 +167,10 @@ A variant with a fixed identity per slot (`tore_v1b`), meant to stop the slots f
 - Few seeds, so the spread is only indicative.
 - The GPT baselines were not tuned, and they are matched in parameters, not in compute.
 - Runs were stopped at a fixed number of steps, not at convergence.
-- On language, a GRU memory does better than Tore.
-- The working-memory task is synthetic and the models are tiny. Tore v1 has not been tested on language.
-- A store with one item per slot is what slot-based memories are designed to produce; such memories exist in the literature. Nothing here bears on consciousness.
+- On language, the lead of Tore v1b over the GRU control rests on two seeds, has no ablation behind it yet, and is 0.025 bits per byte on a 7 M parameter model. Full attention is still better at the training length.
+- Nothing is known yet about what the slots hold on text. The structure seen so far is on a synthetic task with tiny models.
+- One Tore v1b run out of five fails completely on the working-memory task.
+- **The mechanism is not new.** Tore v1b is close to two published recurrent memories: Recurrent Independent Mechanisms (Goyal et al., 2019, [arXiv:1909.10893](https://arxiv.org/abs/1909.10893)), where modules compete for the input against a null input and stay unchanged when they lose, and Recurrent Entity Networks (Henaff et al., 2017, [arXiv:1612.03969](https://arxiv.org/abs/1612.03969)), where each memory slot has a fixed learned key and a gate. A store with one item per slot is what such memories are designed to produce. What is specific here is the placement inside a GPT, and the tests of maintenance and causal editing. Nothing here bears on consciousness.
 - The readability loss, the harder S5 task and the divertor (long-term memory) are untested.
 - Related architectures already exist: recurrent and looped transformers, persistent latent memories. They are listed in [`docs/SPEC.md`](docs/SPEC.md#8-related-work-2026). What is new here, if anything, is the assembly: a readable plasma as a training objective, and confinement time as a metric.
 
@@ -181,7 +184,7 @@ python probe.py runs/z5_tore_s0 --T 256                      # confinement time
 python tools/make_results.py                                 # rebuilds the tables, the figure and the page
 ```
 
-Variants: `tore` (v0), `tore_v1` (competitive slots), `tore_v1b` (v1 with slot identities), `inertial` (plasma reset at every block), `gru` (classic recurrent memory, a control), `gpt_windowed`, `gpt_full`.
+Variants: `tore` (v0), `tore_v1` (competitive slots), `tore_v1b` (v1 with slot identities), `tore_v1b_inertial` (v1b with its plasma reset at every block), `tore_v1b_full` (v1b on top of full attention), `inertial` (v0 with its plasma reset at every block), `gru` (classic recurrent memory, a control), `gru_full` (the same on top of full attention), `gpt_windowed`, `gpt_full`.
 Tasks: `z5` (or `zN`, running sum modulo N), `s5` (composition of permutations), `text:<file>` (next-character prediction) and `bytes:<file>` (next-byte prediction, for large corpora).
 
 ### Larger experiments on a free GPU
@@ -195,19 +198,21 @@ python experiments.py budget --device cuda --jobs 2  # Tore against the GPT at t
 python experiments.py language_large --device cuda   # language on 100 MB of Wikipedia (done)
 python experiments.py decisive --device cuda         # seeds and the GRU control on language (done)
 python experiments.py workspace --device cuda --jobs 3  # the working-memory battery (done)
-python experiments.py workspace2 --device cuda --jobs 3 # slot identities, more seeds
-python experiments.py v1_language --device cuda        # Tore v1 on enwik8
+python experiments.py workspace2 --device cuda --jobs 3 # slot identities, more seeds (done)
+python experiments.py v1_language --device cuda        # Tore v1 and v1b on enwik8 (done)
+python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b real, and what is it made of?
 ```
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
-| `tore/model.py` | The model and its four variants |
+| `tore/model.py` | The model and its variants |
 | `tore/tasks.py` | The state-tracking tasks |
 | `train.py` | Training, and evaluation by position and by length |
 | `probe.py` | Confinement time and plasma probes |
 | `workspace.py` | Working-memory task and workspace battery |
+| `slots_text.py` | What the slots do on text: gates, timescales, causal role |
 | `experiments.py` | Named suites of experiments, resumable |
 | `notebooks/tore_colab.ipynb` | The same suites on a free Colab GPU |
 | `test_smoke.py` | Smoke tests |

@@ -74,34 +74,34 @@ Each row changes one thing in the reference Tore (seed 1, trained on 64 tokens, 
 
 Task and measures are described at the top of `workspace.py`. Key-value pairs are shown among filler and distractors; after a delay longer than the reach of attention, queries ask for a value. Chance is 0.06. The number of seeds is given after each model name; cells show the mean and, in brackets, the lowest and highest seed. The full-context GPT has no persistent state, so only its behaviour is measured.
 
-| Measure | Tore v1 (competitive slots) (3) | Tore (3) | Windowed GPT + GRU memory (3) | GPT, full context (3) |
-|---|---|---|---|---|
-| **Behaviour** | | | | |
-| Accuracy, delay of 32 tokens (trained) | 0.84 (0.63–1.00) | 0.06 | 0.52 (0.06–0.86) | 1.00 |
-| Accuracy, delay of 128 tokens | 0.84 (0.63–1.00) | 0.06 | 0.51 (0.06–0.85) | 1.00 |
-| Accuracy, delay of 256 tokens | 0.84 (0.63–1.00) | 0.06 | 0.51 (0.06–0.85) | 0.77 (0.65–0.84) |
-| Accuracy with 8 items to hold (trained on at most 6) | 0.69 (0.29–1.00) | 0.06 (0.06–0.07) | 0.30 (0.06–0.51) | 1.00 |
-| Broadcast: unseen pairs of key and query type | 0.32 (0.22–0.53) | 0.06 (0.06–0.07) | 0.10 (0.06–0.18) | 0.26 (0.21–0.35) |
-| **Readout** | | | | |
-| Stored values readable by a linear probe | 0.76 (0.43–1.00) | 0.06 | 0.44 (0.07–0.73) | n/a |
-| Distractor values readable | 0.07 (0.06–0.07) | 0.07 (0.06–0.07) | 0.07 (0.06–0.08) | n/a |
-| Selectivity (1 = only useful content is kept) | 1.00 (0.99–1.00) | n/a | 0.99 (0.97–1.00) | n/a |
-| Share of an item's content found in its best single slot | 0.83 (0.51–1.00) | n/a | 0.95 (0.90–1.00) | n/a |
-| **Causal role** | | | | |
-| Subspace swap: answer follows the donor | 0.57 (0.02–1.00) | 0.07 (0.06–0.07) | 0.30 (0.06–0.69) | n/a |
-| Subspace swap: other answers unchanged | 0.79 (0.53–1.00) | 0.06 | 0.38 (0.06–0.70) | n/a |
-| Single-slot swap: answer follows the donor | 0.61 (0.08–1.00) | 0.07 (0.06–0.07) | n/a | n/a |
-| Single-slot swap: other answers unchanged | 0.78 (0.49–1.00) | 0.06 | n/a | n/a |
-| **Maintenance without refresh** | | | | |
-| Injected state still drives answers after 128 tokens | 0.72 (0.56–0.88) | 0.06 | 0.51 (0.06–0.86) | n/a |
-| Injected state still drives answers after 256 tokens | 0.73 (0.58–0.88) | 0.06 (0.06–0.07) | 0.51 (0.07–0.85) | n/a |
-| **Ignition** | | | | |
-| Width of the transition (share of the input range) | 0.23 (0.20–0.30) | 0.00 | 0.13 (0.00–0.30) | n/a |
-| All-or-none index (1 = stored or not, nothing between) | 0.83 (0.75–0.88) | 1.00 | 0.83 (0.74–1.00) | n/a |
-| **Gate opening** | | | | |
-| On useful pairs | 0.56 (0.30–0.80) | 0.25 (0.24–0.27) | n/a | n/a |
-| On distractor pairs only | 0.27 (0.19–0.42) | 0.25 (0.24–0.27) | n/a | n/a |
-| On filler | 0.12 (0.09–0.18) | 0.25 (0.23–0.27) | n/a | n/a |
+| Measure | Tore v1b (v1 + slot identities) (5) | Tore v1 (competitive slots) (5) | Tore (3) | Windowed GPT + GRU memory (5) | GPT, full context (3) |
+|---|---|---|---|---|---|
+| **Behaviour** | | | | | |
+| Accuracy, delay of 32 tokens (trained) | 0.81 (0.06–1.00) | 0.90 (0.63–1.00) | 0.06 | 0.54 (0.06–0.86) | 1.00 |
+| Accuracy, delay of 128 tokens | 0.81 (0.06–1.00) | 0.90 (0.63–1.00) | 0.06 | 0.53 (0.06–0.85) | 1.00 |
+| Accuracy, delay of 256 tokens | 0.81 (0.06–1.00) | 0.90 (0.63–1.00) | 0.06 | 0.53 (0.06–0.85) | 0.77 (0.65–0.84) |
+| Accuracy with 8 items to hold (trained on at most 6) | 0.79 (0.06–1.00) | 0.81 (0.29–1.00) | 0.06 (0.06–0.07) | 0.28 (0.06–0.51) | 1.00 |
+| Broadcast: unseen pairs of key and query type | 0.39 (0.03–0.96) | 0.36 (0.17–0.65) | 0.06 (0.06–0.07) | 0.09 (0.06–0.18) | 0.26 (0.21–0.35) |
+| **Readout** | | | | | |
+| Stored values readable by a linear probe | 0.79 (0.07–1.00) | 0.85 (0.43–1.00) | 0.06 | 0.47 (0.07–0.73) | n/a |
+| Distractor values readable | 0.08 (0.06–0.14) | 0.06 (0.06–0.07) | 0.07 (0.06–0.07) | 0.07 (0.06–0.08) | n/a |
+| Selectivity (1 = only useful content is kept) | 0.98 (0.91–1.00) | 1.00 (0.99–1.00) | n/a | 0.98 (0.96–1.00) | n/a |
+| Share of an item's content found in its best single slot | 0.99 (0.97–1.00) | 0.90 (0.51–1.00) | n/a | 0.96 (0.90–1.00) | n/a |
+| **Causal role** | | | | | |
+| Subspace swap: answer follows the donor | 0.70 (0.07–1.00) | 0.71 (0.02–1.00) | 0.07 (0.06–0.07) | 0.33 (0.06–0.69) | n/a |
+| Subspace swap: other answers unchanged | 0.81 (0.06–1.00) | 0.87 (0.53–1.00) | 0.06 | 0.36 (0.06–0.70) | n/a |
+| Single-slot swap: answer follows the donor | 0.76 (0.07–1.00) | 0.76 (0.08–1.00) | 0.07 (0.06–0.07) | n/a | n/a |
+| Single-slot swap: other answers unchanged | 0.80 (0.06–1.00) | 0.86 (0.49–1.00) | 0.06 | n/a | n/a |
+| **Maintenance without refresh** | | | | | |
+| Injected state still drives answers after 128 tokens | 0.76 (0.06–0.94) | 0.79 (0.56–0.94) | 0.06 | 0.52 (0.06–0.86) | n/a |
+| Injected state still drives answers after 256 tokens | 0.76 (0.06–0.94) | 0.79 (0.58–0.94) | 0.06 (0.06–0.07) | 0.52 (0.07–0.85) | n/a |
+| **Ignition** | | | | | |
+| Width of the transition (share of the input range) | 0.10 (0.00–0.20) | 0.22 (0.20–0.30) | 0.00 | 0.16 (0.00–0.30) | n/a |
+| All-or-none index (1 = stored or not, nothing between) | 0.91 (0.84–1.00) | 0.87 (0.75–0.94) | 1.00 | 0.79 (0.71–1.00) | n/a |
+| **Gate opening** | | | | | |
+| On useful pairs | 0.58 (0.44–0.78) | 0.53 (0.26–0.80) | 0.25 (0.24–0.27) | n/a | n/a |
+| On distractor pairs only | 0.34 (0.09–0.86) | 0.26 (0.18–0.42) | 0.25 (0.24–0.27) | n/a | n/a |
+| On filler | 0.16 (0.04–0.45) | 0.11 (0.07–0.18) | 0.25 (0.23–0.27) | n/a | n/a |
 
 ## Three times the training budget (18,000 steps)
 
@@ -129,14 +129,16 @@ Models of 6.7 M parameters on sequences of 512 characters, attention window of 1
 
 Next-character prediction on Shakespeare (about 1 M characters, last 10% held out). Width 64, 8 slots, attention window of 16 characters for Tore and the windowed models, trained on sequences of 128 characters for 2,000 steps, one seed. Validation loss in bits per character: lower is better.
 
+Where several seeds exist the cell shows the mean and, in brackets, the lowest and highest seed.
+
 By test length:
 
-| Model | Parameters | 128 characters | 256 characters | 512 characters |
-|---|---|---|---|---|
-| Tore | 312 k | 2.387 | 2.357 | 2.329 |
-| GPT, full context | 303 k | 2.369 | 3.058 | 4.075 |
-| Inertial ablation | 312 k | 2.407 | 2.379 | 2.347 |
-| GPT, windowed | 303 k | 2.354 | 2.323 | 2.291 |
+| Model | Seeds | Parameters | 128 characters | 256 characters | 512 characters |
+|---|---|---|---|---|---|
+| Tore | 1 | 312 k | 2.387 | 2.357 | 2.329 |
+| GPT, full context | 1 | 303 k | 2.369 | 3.058 | 4.075 |
+| Inertial ablation | 1 | 312 k | 2.407 | 2.379 | 2.347 |
+| GPT, windowed | 1 | 303 k | 2.354 | 2.323 | 2.291 |
 
 By quarter of the sequence, at the training length (128 characters):
 
@@ -151,41 +153,33 @@ By quarter of the sequence, at the training length (128 characters):
 
 Next-byte prediction on enwik8 (100 MB of Wikipedia, last 10% held out). Width 256, 16 slots, attention window of 16 characters for Tore and the windowed models, trained on sequences of 512 characters for 4,000 steps, one seed. Validation loss in bits per character: lower is better.
 
+Where several seeds exist the cell shows the mean and, in brackets, the lowest and highest seed.
+
 By test length:
 
-| Model | Parameters | 512 characters | 1024 characters |
-|---|---|---|---|
-| Tore | 6791 k | 1.751 | 1.736 |
-| Tore | 6779 k | 1.749 | 1.733 |
-| Tore | 6779 k | 1.753 | 1.737 |
-| Tore | 6779 k | 1.754 | 1.737 |
-| Windowed GPT + GRU memory | 6774 k | 1.733 | 1.716 |
-| Windowed GPT + GRU memory | 6774 k | 1.739 | 1.722 |
-| Windowed GPT + GRU memory | 6774 k | 1.740 | 1.722 |
-| GPT, full context | 6378 k | 1.614 | 1.950 |
-| GPT, full context | 6378 k | 1.726 | 2.022 |
-| Inertial ablation | 6779 k | 1.774 | 1.760 |
-| GPT, windowed | 6378 k | 1.767 | 1.755 |
-| GPT, windowed | 6378 k | 1.763 | 1.752 |
-| GPT, windowed | 6378 k | 1.763 | 1.753 |
+| Model | Seeds | Parameters | 512 characters | 1024 characters |
+|---|---|---|---|---|
+| Tore v1b (v1 + slot identities) | 2 | 6849 k | 1.713 (1.711–1.714) | 1.693 (1.692–1.694) |
+| Tore v1 (competitive slots) | 2 | 6844 k | 1.793 (1.790–1.795) | 1.783 (1.780–1.786) |
+| Tore | 3 | 6779 k | 1.752 (1.749–1.754) | 1.736 (1.733–1.737) |
+| Tore (k64) | 1 | 6791 k | 1.751 | 1.736 |
+| Windowed GPT + GRU memory | 3 | 6774 k | 1.737 (1.733–1.740) | 1.720 (1.716–1.722) |
+| GPT, full context | 2 | 6378 k | 1.670 (1.614–1.726) | 1.986 (1.950–2.022) |
+| Inertial ablation | 1 | 6779 k | 1.774 | 1.760 |
+| GPT, windowed | 3 | 6378 k | 1.764 (1.763–1.767) | 1.753 (1.752–1.755) |
 
 By quarter of the sequence, at the training length (512 characters):
 
 | Model | Q1 | Q2 | Q3 | Q4 |
 |---|---|---|---|---|
-| Tore | 1.815 | 1.703 | 1.727 | 1.757 |
-| Tore | 1.815 | 1.700 | 1.728 | 1.754 |
-| Tore | 1.823 | 1.705 | 1.728 | 1.757 |
-| Tore | 1.821 | 1.703 | 1.729 | 1.761 |
-| Windowed GPT + GRU memory | 1.807 | 1.682 | 1.709 | 1.733 |
-| Windowed GPT + GRU memory | 1.813 | 1.689 | 1.713 | 1.741 |
-| Windowed GPT + GRU memory | 1.814 | 1.688 | 1.714 | 1.744 |
-| GPT, full context | 1.753 | 1.563 | 1.566 | 1.572 |
-| GPT, full context | 1.803 | 1.670 | 1.699 | 1.730 |
+| Tore v1b (v1 + slot identities) | 1.794 | 1.660 | 1.685 | 1.711 |
+| Tore v1 (competitive slots) | 1.837 | 1.748 | 1.776 | 1.808 |
+| Tore | 1.820 | 1.703 | 1.728 | 1.757 |
+| Tore (k64) | 1.815 | 1.703 | 1.727 | 1.757 |
+| Windowed GPT + GRU memory | 1.812 | 1.686 | 1.712 | 1.739 |
+| GPT, full context | 1.778 | 1.617 | 1.633 | 1.651 |
 | Inertial ablation | 1.821 | 1.730 | 1.754 | 1.789 |
-| GPT, windowed | 1.815 | 1.721 | 1.749 | 1.782 |
-| GPT, windowed | 1.814 | 1.718 | 1.743 | 1.777 |
-| GPT, windowed | 1.810 | 1.719 | 1.745 | 1.777 |
+| GPT, windowed | 1.813 | 1.719 | 1.746 | 1.779 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 

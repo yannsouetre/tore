@@ -135,6 +135,8 @@ A criterion for thought: richness of the state (K × d) × duration of coherence
 - Persistent fast-slow latent recurrence, better out-of-distribution generalisation (April 2026): https://www.alphaxiv.org/abs/2604.01577.md
 - Limits of feed-forward transformers for state tracking (April 2026): https://arxiv.org/html/2604.17121v3
 - Are latent reasoning models easily interpretable? Latent reasoning is often unnecessary there (April 2026): https://arxiv.org/html/2604.04902v1
+- Recurrent Independent Mechanisms, Goyal et al. (2019): recurrent modules that compete for the input through attention with a null input; modules that lose keep their state unchanged. Tore v1 is close to this. https://arxiv.org/abs/1909.10893
+- Recurrent Entity Networks, Henaff et al. (2017): memory slots with a fixed learned key each and a gated update. The slot identities of Tore v1b play the role of those keys. https://arxiv.org/abs/1612.03969
 - Internal planning, Anthropic (March 2025): https://www.anthropic.com/research/tracing-thoughts-language-model
 
 Read first before going further: the two looped-transformer papers and Maglev, to position Tore.
