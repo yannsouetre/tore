@@ -171,6 +171,8 @@ Candidate circuits proposed by Claude, none started:
 2. **A phase plasma (bolder, riskier).** A small bank of coupled oscillators, whose state space is literally a torus: phases advance on their own at learned frequencies, are pushed by the tokens, and are read by the tokens through sines and cosines. Unlike a slot memory, the state keeps moving with no input. What could emerge: clocks at several timescales, phase resets at events, groups that lock together. Relatives to check: coupled oscillatory RNNs, Kuramoto oscillatory neurons.
 3. **An attention schema.** A small recurrent state trained to predict the model's own next attention pattern and allowed to bias it: a model of its own attention, after Graziano's theory. Relatives to check: attention schema in reinforcement-learning agents.
 
+The second candidate, the phase plasma, was chosen on 6 December 2026. It is developed in a separate repository, not here.
+
 How to proceed: start with a proper literature review of the chosen candidate, then a prototype in a new repository or a new folder, one Colab session per question, with the control and the stop criterion written first.
 
 ## Bolder directions (proposed on 6 December, to question the initial leads)
@@ -182,6 +184,10 @@ None is started. Each questions something the project took for granted.
 3. **Computation in the plasma, not only storage.** Every test so far asks the plasma to hold. A workspace is supposed to work on what it holds. Test: a task whose answer requires combining two stored items during a delay with no input, and extra laps of the loop during that delay. If the plasma can only store, it is a memory and should be called one.
 4. **Scale.** 7 M parameters and 512 bytes say little. One run at 30 to 50 M parameters and 2,048 bytes on a larger GPU would show whether the lead grows, holds or vanishes. Costs GPU hours.
 5. **Compare with the published recomputed workspace on the same task.** A looped transformer on the working-memory battery, measured with the same injection test. This is the one comparison that could turn "maintained workspace" from a description into a result.
+
+## Decisions
+
+- **6 December 2026: this repository becomes public once the last run is processed, whatever its conclusion.**
 
 ## Decisions pending
 
