@@ -172,23 +172,14 @@ Written before the run:
 
 On toy models (synthetic marked-up text, 320 k parameters) Tore v1c trains normally and is edited slot by slot about as well as the toy Tore v1b, which was already local; the toy does not predict the outcome on text. A variant with gates forced to exactly 0 or 1 (`tore_v1d`) lost its plasma on the toy (gates never open) and is not in the run.
 
-## After Tore: the new target (6 December 2026)
+## What Tore taught, for any later work
 
-The target changes. Taking into account the known variants of GPT architectures, which innovative and bold addition or circuit deserves a test, still with the aim of making something emerge and be maintained? Not for a performance gain, but without a large loss either (the value of an emergence may exceed a loss of performance).
+1. **A persistent state is banal.** A GRU memory keeps text-specific context for a few hundred bytes, can be read by a linear probe and can be edited.
+2. **Maintenance, readout and causal editing do not tell a special state from an ordinary one.** A test of a new circuit needs a property that the simple control cannot have.
+3. **A memory adds nothing to a model that already sees everything.** A test must say what the added circuit could know that attention cannot compute, and should run on a full-context GPT.
+4. **Every claim needs a control that could do the same thing more simply**, and a criterion written before the run, including what would make the result not distinctive.
 
-What Tore taught, to carry over: (1) a persistent state is banal, a GRU has it; (2) maintenance, readout and causal editing do not tell a special state from an ordinary one; (3) a memory adds nothing to a model that already sees everything, so the test must run on a full-context GPT; (4) every claim needs a control that could do the same thing more simply.
-
-A quick search on 6 December (titles and abstracts only, to be read properly before anything is built) shows how crowded the neighbourhood is: a State Stream Transformer (arXiv:2501.18356, January 2025) already reports "emergent metacognitive behaviours through latent state persistence", which is close to the starting intuition of this project; feeding a model's own states back to its input is an active line (LIFT, arXiv:2609.38149; closed-loop transformers, arXiv:2511.21882); and post-trained language models were reported in 2026 to carry an internal representation of their own input surprise that modulates output entropy (arXiv:2605.25459).
-
-Candidate circuits proposed by Claude, none started:
-
-1. **An error loop (recommended).** A GPT never receives what it had predicted: at each position it gets the token, not how wrong it was about it. Circuit: a first pass predicts; a second pass of the same network reads each token together with the error of the first pass on that token (observed embedding minus expected embedding, and the surprisal), and a few leaky integrators of that error at different timescales are broadcast to all layers as gains. The thing maintained is a state about the model itself: how well it is predicting this text. Tests: no loss against the same network fed with errors from another text; whether that state predicts the model's own coming errors better than probes on a plain GPT; recovery after a change of regime in the text; whether injecting "surprise" raises the entropy of the predictions. Known relative: surprisal-driven feedback in LSTMs, tested on enwik8 (Rocki, 2016, arXiv:1608.06027). A plain memory cannot do this, because it does not see the errors; but a plain GPT may already estimate its own surprise, which is the control to beat.
-2. **A phase plasma (bolder, riskier).** A small bank of coupled oscillators, whose state space is literally a torus: phases advance on their own at learned frequencies, are pushed by the tokens, and are read by the tokens through sines and cosines. Unlike a slot memory, the state keeps moving with no input. What could emerge: clocks at several timescales, phase resets at events, groups that lock together. Relatives to check: coupled oscillatory RNNs, Kuramoto oscillatory neurons.
-3. **An attention schema.** A small recurrent state trained to predict the model's own next attention pattern and allowed to bias it: a model of its own attention, after Graziano's theory. Relatives to check: attention schema in reinforcement-learning agents.
-
-The second candidate, the phase plasma, was chosen on 6 December 2026. It is developed in a separate repository, not here.
-
-How to proceed: start with a proper literature review of the chosen candidate, then a prototype in a new repository or a new folder, one Colab session per question, with the control and the stop criterion written first.
+A quick search on 6 December 2026 (titles and abstracts only) showed how crowded the neighbourhood is: a State Stream Transformer (arXiv:2501.18356, January 2025) reports "emergent metacognitive behaviours through latent state persistence", which is close to the starting intuition of this project; feeding a model's own states back to its input is an active line (LIFT, arXiv:2609.38149; closed-loop transformers, arXiv:2511.21882); and post-trained language models were reported in 2026 to carry an internal representation of their own input surprise that modulates output entropy (arXiv:2605.25459).
 
 ## Bolder directions (proposed on 6 December, to question the initial leads)
 
