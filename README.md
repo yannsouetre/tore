@@ -4,11 +4,24 @@
 
 A GPT thinks in brief shots: it computes one token, freezes what it computed, and starts again. Tore adds a loop that sustains a latent state from one block of tokens to the next, the way a tokamak sustains a plasma.
 
-> **Status: early research prototype.** Small models, synthetic tasks and one language test at 7 M parameters. Nothing here is a claim about language models at scale. See [what the results do not show](#what-the-results-do-not-show).
+> **Status: finished experiment (4 to 7 December 2026).** Small models, synthetic tasks and one language test at 7 M parameters. Nothing here is a claim about language models at scale. The short version is just below; see also [what the results do not show](#what-the-results-do-not-show).
+
+## What came out of it
+
+The question was whether a GPT given a persistent state would hold something a classic model does not: a thought that is maintained instead of recomputed, with a structure of its own. The answer, at this scale, is mostly no, with two results that stand.
+
+- **The first design failed.** Tore v0 lost to a plain GRU memory on language and could not learn a working-memory task.
+- **A second design works as a memory.** Tore v1b (slots that compete for what comes in, each with its own identity) beats the GRU memory on Wikipedia bytes on five seeds out of five, by a small margin, and the gain is lost when the state is reset: it is memory.
+- **On a synthetic task it builds a clean store**, one item per slot, that can be edited slot by slot, where the GRU never learns the task.
+- **It does not improve a GPT that sees its whole context.** The plasma replaces attention where attention does not reach; it adds nothing where attention reaches.
+- **On real text it is not a better workspace than a GRU.** Both keep context, both can be read, and the GRU is easier to edit. The slots do sort themselves by timescale and by role, which can be described but brings no measurable advantage.
+- **Forcing the model to read one slot at a time did not help**: it cost the lead over the GRU and did not make the slots more separable.
+
+The properties we had chosen as marks of a workspace (keeping content without refresh, being readable, being editable) are all met by a recurrent memory from 2014. Either they are too weak to mark anything special, or nothing special is there at this scale. The mechanism of Tore v1b is also close to published ones. What the repository offers is a small, careful study with its negative results left in.
 
 <p align="center"><img src="assets/architecture.svg" alt="Tore architecture: a standard GPT stack on the left, a recurrent loop holding a persistent plasma on the right" width="620"></p>
 
-A presentation page with an interactive chart is in [`index.html`](index.html).
+A presentation page with an interactive chart is at [yannsouetre.github.io/tore](https://yannsouetre.github.io/tore/) (source: [`index.html`](index.html)).
 
 ## The idea in one minute
 
@@ -160,6 +173,22 @@ The test that was to decide whether this structure is specific to Tore (`slots_r
 
 **So, on text, Tore v1b has a structure one can describe, and no advantage one can use.** Its plasma comes divided into units with different timescales and different roles, which a GRU state does not. But it is not easier to read than a GRU state, and it is harder to edit. The clean one-item-per-slot store of the working-memory task does not carry over to text. By the criterion written before the test (a one-direction edit in the GRU must not do as well as the best slot edit in Tore v1b), the structure is not distinctive.
 
+### Last attempt: reading one slot at a time
+
+If the code is spread over slots because nothing forces it to be local, a bottleneck on reading might force it. In Tore v1c each layer of the high stage lets a token read one slot only (two in Tore v1c2). The criteria were written before the run: success if one slot alone moved the prediction as far as one direction of the GRU state (0.40), without the model falling behind the GRU control.
+
+| | Tore v1c (two seeds) | Tore v1c2 (one seed) | Tore v1b (three models) | GRU control |
+|---|---|---|---|---|
+| Bits per byte at 512 bytes | 1.735, 1.732 | 1.723 | 1.711 (five seeds) | 1.736 (four seeds) |
+| Best single slot, share of the way | 0.12, 0.08 | 0.08 | 0.13, 0.09, 0.16 | one direction: 0.40 |
+| Slots holding content more than 128 bytes | 2, 2 of 16 | 5 of 16 | 10, 8, 8 of 16 | no slots |
+
+- **The bottleneck cost the lead.** Tore v1c is level with the GRU control and 0.023 bits behind Tore v1b.
+- **It did not make slots separable.** The best single slot moves the prediction no further than before, and the slot from which the state is best read still does nothing alone. The effects of single slots add up a little better (78 to 79% of the whole plasma, against 63 to 65%).
+- **It shortened the memory.** Reads concentrate on a few slots (the most-read slot takes 32 to 43% of the reads), and almost no slot keeps its content beyond 160 bytes, against 300 to 400 before.
+
+By the criteria written beforehand this is a failure, and the experiment ends here.
+
 Memory cells that track quotes, brackets or line length were found in LSTMs trained on text in 2015 (Karpathy et al., [arXiv:1506.02078](https://arxiv.org/abs/1506.02078)); structure of this kind is expected of gated memories. Limits of this test: one GRU model and one Tore v0 model were examined, against three Tore v1b models, and the held-out sample contains 90 cases of a long-open template, the same for every model.
 
 Earlier and smaller tests on Shakespeare showed no gain, and could not have shown one: on that corpus even full attention did not beat a short window. They are in [`docs/RESULTS.md`](docs/RESULTS.md).
@@ -237,7 +266,7 @@ python experiments.py workspace2 --device cuda --jobs 3 # slot identities, more 
 python experiments.py v1_language --device cuda        # Tore v1 and v1b on enwik8 (done)
 python experiments.py v1b_language --device cuda --jobs 2  # is the lead of Tore v1b real, and what is it made of? (done)
 python experiments.py slot_roles --device cuda          # what the state knows on text, and targeted edits (done)
-python experiments.py last_attempt --device cuda        # last attempt: a bottleneck on reading
+python experiments.py last_attempt --device cuda        # last attempt: a bottleneck on reading (done)
 ```
 
 ## Repository layout

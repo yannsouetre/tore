@@ -162,6 +162,8 @@ By test length:
 | Tore v1b with full attention | 2 | 6849 k | 1.701 (1.669–1.733) | 2.051 (1.992–2.109) |
 | Full-context GPT + GRU memory | 1 | 6774 k | 1.610 | 1.982 |
 | Tore v1b (v1 + slot identities) | 5 | 6849 k | 1.711 (1.708–1.714) | 1.690 (1.686–1.694) |
+| Tore v1c (v1b reading one slot per token) | 2 | 6849 k | 1.733 (1.732–1.735) | 1.717 (1.717–1.717) |
+| Tore v1c2 (v1b reading two slots per token) | 1 | 6849 k | 1.723 | 1.702 |
 | Tore v1b, plasma reset at every block | 2 | 6849 k | 1.773 (1.772–1.773) | 1.760 (1.760–1.760) |
 | Tore v1 (competitive slots) | 3 | 6844 k | 1.792 (1.790–1.795) | 1.782 (1.780–1.786) |
 | Tore | 4 | 6779 k | 1.751 (1.748–1.754) | 1.736 (1.733–1.737) |
@@ -180,6 +182,8 @@ By quarter of the sequence, at the training length (512 characters):
 | Tore v1b with full attention | 1.807 | 1.648 | 1.663 | 1.686 |
 | Full-context GPT + GRU memory | 1.764 | 1.562 | 1.556 | 1.557 |
 | Tore v1b (v1 + slot identities) | 1.792 | 1.658 | 1.683 | 1.709 |
+| Tore v1c (v1b reading one slot per token) | 1.807 | 1.681 | 1.706 | 1.739 |
+| Tore v1c2 (v1b reading two slots per token) | 1.802 | 1.673 | 1.694 | 1.722 |
 | Tore v1b, plasma reset at every block | 1.822 | 1.726 | 1.755 | 1.787 |
 | Tore v1 (competitive slots) | 1.838 | 1.747 | 1.774 | 1.809 |
 | Tore | 1.818 | 1.702 | 1.728 | 1.757 |
@@ -201,6 +205,9 @@ Measured with `slots_text.py` on held-out text of 1,024 bytes. Gate all-or-none:
 | `bytes_tore_v1b_s2` | 1.699 | 0.63 | 10 of 16 | 400 bytes (limit 768) | 0.217 / 0.045 / 0.004 | 9 of 16 |
 | `bytes_tore_v1b_s3` | 1.705 | 0.63 | 8 of 16 | 336 bytes (limit 768) | 0.215 / 0.046 / 0.005 | 13 of 16 |
 | `bytes_tore_v1b_s4` | 1.702 | 0.62 | 8 of 16 | 768 bytes (limit 768) | 0.207 / 0.049 / 0.003 | 11 of 16 |
+| `bytes_tore_v1c2_s0` | 1.716 | 0.52 | 5 of 16 | 192 bytes (limit 768) | 0.179 / 0.040 / 0.004 | 12 of 16 |
+| `bytes_tore_v1c_s0` | 1.738 | 0.33 | 2 of 16 | 144 bytes (limit 768) | 0.155 / 0.032 / 0.002 | 10 of 16 |
+| `bytes_tore_v1c_s1` | 1.733 | 0.38 | 2 of 16 | 160 bytes (limit 768) | 0.148 / 0.036 / 0.003 | 7 of 16 |
 
 ## Reading and editing the state on text
 
@@ -216,6 +223,9 @@ State: `template_far`
 | `bytes_tore_v1b_s2` | 90 | 0.998 | 1.000 | 0.35 (0.271) | 0.19 (0.007) | 0.13 | 0.17 |
 | `bytes_tore_v1b_s3` | 90 | 0.998 | 0.999 | 0.40 (0.279) | 0.21 (0.006) | 0.09 | 0.13 |
 | `bytes_tore_v1b_s4` | 90 | 0.999 | 1.000 | 0.40 (0.275) | 0.24 (0.006) | 0.16 | 0.19 |
+| `bytes_tore_v1c2_s0` | 90 | 0.998 | 0.999 | 0.25 (0.220) | 0.15 (0.009) | 0.08 | 0.13 |
+| `bytes_tore_v1c_s0` | 90 | 0.999 | 1.000 | 0.31 (0.199) | 0.24 (0.008) | 0.12 | 0.32 |
+| `bytes_tore_v1c_s1` | 90 | 0.997 | 0.999 | 0.31 (0.201) | 0.26 (0.009) | 0.08 | 0.13 |
 
 State: `template`
 
@@ -227,6 +237,9 @@ State: `template`
 | `bytes_tore_v1b_s2` | 201 | 0.998 | 0.999 | 0.21 (0.261) | 0.13 (0.008) | 0.11 | 0.12 |
 | `bytes_tore_v1b_s3` | 201 | 0.995 | 0.997 | 0.26 (0.278) | 0.13 (0.006) | 0.05 | 0.11 |
 | `bytes_tore_v1b_s4` | 201 | 0.998 | 0.999 | 0.28 (0.276) | 0.19 (0.005) | 0.14 | 0.16 |
+| `bytes_tore_v1c2_s0` | 201 | 0.990 | 0.983 | 0.16 (0.230) | 0.11 (0.010) | 0.06 | 0.11 |
+| `bytes_tore_v1c_s0` | 201 | 0.995 | 0.996 | 0.19 (0.204) | 0.14 (0.005) | 0.08 | 0.20 |
+| `bytes_tore_v1c_s1` | 201 | 0.995 | 0.995 | 0.17 (0.201) | 0.15 (0.007) | 0.06 | 0.09 |
 
 State: `link`
 
@@ -238,6 +251,9 @@ State: `link`
 | `bytes_tore_v1b_s2` | 2885 | 0.987 | 0.972 | 0.09 (0.230) | 0.10 (0.008) | 0.07 | 0.09 |
 | `bytes_tore_v1b_s3` | 2885 | 0.983 | 0.948 | 0.10 (0.224) | 0.10 (0.010) | 0.02 | 0.06 |
 | `bytes_tore_v1b_s4` | 2885 | 0.992 | 0.980 | 0.13 (0.229) | 0.10 (0.017) | 0.08 | 0.10 |
+| `bytes_tore_v1c2_s0` | 2885 | 0.992 | 0.984 | 0.09 (0.184) | 0.08 (0.012) | 0.02 | 0.06 |
+| `bytes_tore_v1c_s0` | 2885 | 0.988 | 0.978 | 0.06 (0.156) | 0.06 (0.007) | 0.03 | 0.05 |
+| `bytes_tore_v1c_s1` | 2885 | 0.985 | 0.979 | 0.06 (0.163) | 0.07 (0.010) | 0.02 | 0.06 |
 
 ## First run: 2,000 steps, one seed (4 December 2026)
 

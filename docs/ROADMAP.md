@@ -2,11 +2,9 @@
 
 Copyright (c) 2026 Yann Souetre. CC BY 4.0. Read this file, [SPEC.md](SPEC.md) and [`CLAUDE.md`](../CLAUDE.md) before resuming work.
 
-## Where things stand (6 December 2026)
+## Where things stand (7 December 2026): the project is closed
 
-Done: model v0, v1 and v1b with their ablations and a GRU control, tasks (running sum, S5, text or bytes, working memory), training with evaluation by position and by length, confinement probes, the working-memory battery, an analysis of the slots on text (`slots_text.py`, written, tested only on a toy model), a resumable experiment runner, a Colab notebook that keeps results on Google Drive, README, presentation page, results file, licenses. All numbers are in [RESULTS.md](RESULTS.md).
-
-Prepared for Colab: `experiments.py last_attempt`, the last run of the project (see "Next steps").
+The last run failed by the criteria written before it. It had been decided that the project would stop after it and that the repository would then become public. No experiment is prepared and none is planned. Everything below is kept as the record of what was done, in order. All numbers are in [RESULTS.md](RESULTS.md).
 
 ## Fifth session: slot identities (6 December 2026)
 
@@ -70,6 +68,18 @@ Google Drive connected; `slots_roles.py` format 2 on Tore v1b seeds 2, 3, 4, a G
 - **Roles of the slots by class of byte**: the two slots with the largest effect put 23 to 30% of it on letters and spaces (whole plasma: 55 to 58%); most other slots that matter put 72 to 97% there. Pairwise correlation between the class profiles of the slots that matter: about zero on average (from -0.76 to 0.93).
 - Tore v0: every slot alone does nothing (0.001). Tore v1: nothing can be read or edited.
 
+## Last run (night of 6 to 7 December 2026): a bottleneck on reading
+
+Suite `last_attempt`: Tore v1c (each high layer reads one slot per token), seeds 0 and 1, and Tore v1c2 (two slots), seed 0, each with `slots_text.py` and `slots_roles.py`.
+
+- **Bits per byte at 512 and 1,024 bytes**: Tore v1c 1.7348 and 1.7320 (mean 1.733; 1.717 at 1,024); Tore v1c2 1.7227 (1.702). References: Tore v1b 1.711, GRU control 1.736 (1.733 to 1.740), windowed GPT 1.764. Tore v1c is 0.023 bits behind Tore v1b and overlaps the GRU.
+- **Foreign state** over blocks 0 to 3: 0.151 and 0.157 (Tore v1c), 0.175 (v1c2), against 0.205 to 0.215 for Tore v1b and 0.197 for the GRU.
+- **Template open for at least 96 bytes**: whole state 0.31, 0.31 (v1c) and 0.25 (v1c2); one direction 0.24, 0.26 and 0.15; best single slot 0.12, 0.08 and 0.08; the best-read slot (AUC 0.999 to 1.000) alone: 0.00, 0.00, 0.03. GRU for reference: whole 0.51, one direction 0.40.
+- **Additivity**: single-slot effects on the loss sum to 79% and 78% of the whole-plasma effect in Tore v1c (v1c2: 64%; Tore v1b: 63 to 65%).
+- **Reads**: the most-read slot takes 32 to 43% of the reads in each layer of Tore v1c, the second 13 to 30%; the effective number of slots read is 6 to 8.5 of 16 (v1c2: about 10).
+- **Timescales**: 2 slots of 16 keep content more than 128 bytes (v1c2: 5; Tore v1b: 8 to 10); longest median half-life 144 and 160 bytes (Tore v1b: 336 to 400). Gate openings near 0 or 1: 33% and 38% (Tore v1b: 62 to 63%).
+- **Against the criteria**: success needed a best slot at 0.40; partial needed 0.25. Neither. Failure.
+
 ## Working-memory battery: what it showed (5 December 2026, three seeds, 8,000 steps)
 
 - Tore v0 never learns the task (chance on three seeds). It is abandoned for objective 2.
@@ -129,11 +139,16 @@ Known blind spot of the Jacobian lens: it does not see content that is held but 
 18. **On text the plasma of Tore v1b is distributed, not one item per slot.** Single-slot effects add up to about half of the whole; the slot that reads a state best does not carry it causally; the fast slot carries the largest single share.
 19. **The GRU state is as readable and more editable.** One direction of the GRU state moves a named prediction 40% of the way for 0.015 bits of damage; no single slot of Tore v1b does better than 16%, and its own best direction 24%.
 20. **Slots of Tore v1b fall into two kinds on text, in all three models**: fast ones serving punctuation and markup, slower ones serving the words.
-21. **Shakespeare is useless for this question.** Full attention does not beat a short window there with small models, and models of several million parameters overfit within about 600 steps.
+21. **A bottleneck on reading does not make the code local.** Reading one slot per token costs 0.023 bits, shortens the memory, and leaves the best single slot where it was.
+22. **Shakespeare is useless for this question.** Full attention does not beat a short window there with small models, and models of several million parameters overfit within about 600 steps.
 
 ## Candid assessment (to be updated every session)
 
-Rule of the project: say as soon as it looks pointless. As of 6 December 2026, late, after the test that was to decide objective 2 on text:
+Rule of the project: say as soon as it looks pointless.
+
+**Final verdict, 7 December 2026.** The last attempt failed: forcing each token to read one slot cost the lead over the GRU and did not make the slots separable. The assessment written on 6 December, below, stands unchanged, and the project is closed. In one sentence: at this scale a persistent state attached to a GPT works as a memory, a competitive slot memory is a slightly better memory than a GRU beyond a short window, and nothing measured shows it to be more than a memory.
+
+As of 6 December 2026, late, after the test that was to decide objective 2 on text:
 
 - **Objective 2, in the strong sense, is not met on text.** The criterion written before the test said the structure would not be distinctive if a one-direction edit in the GRU did as well as the best slot edit in Tore v1b for no more damage. It does better: 40% of the way against 9 to 16%, for less damage. The GRU state is as readable as the plasma and easier to edit.
 - **What exists is a structure one can describe.** The plasma of Tore v1b comes divided into slots with different timescales and two kinds of roles (punctuation and markup; words), the same in three models. A GRU state has no such built-in division. But that division buys nothing measurable: not better reading, not cleaner editing. The clean one-item-per-slot store of the synthetic task does not appear on text; there the code is spread over slots.
@@ -143,7 +158,7 @@ Rule of the project: say as soon as it looks pointless. As of 6 December 2026, l
 - **Verdict.** The project is not pointless as a small, honest study: it has two positive results and several clean negative ones. As a route to its underlying question it has reached its ceiling with this architecture: more runs of Tore v1b will not change the picture. Continuing only makes sense with a different question or a real change of architecture, and the prior that a GRU will again do as well should be taken as high.
 - Nothing here bears on consciousness.
 
-## Next steps: one last run, then stop (decision of 6 December 2026)
+## The last run as it was planned (decision of 6 December 2026)
 
 The last architectural attempt was chosen, and the project stops after it.
 
@@ -191,7 +206,7 @@ None is started. Each questions something the project took for granted.
 
 ## Decisions pending
 
-- When to make the repository public, and whether to enable GitHub Pages for `index.html`.
+- Whether to enable GitHub Pages for `index.html` once the repository is public (the README links to `yannsouetre.github.io/tore`).
 - Whether to archive a release on Zenodo for a citable DOI.
 
 ## Practical notes

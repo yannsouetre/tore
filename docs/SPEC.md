@@ -127,6 +127,8 @@ A criterion for thought: richness of the state (K × d) × duration of coherence
 
 Tore v1b with one change in the high stage (`read_top` in `ToreConfig`). In each cross-attention on the plasma, the scores of the heads are averaged, and each token keeps only its `read_top` best slots (1 for `tore_v1c`, 2 for `tore_v1c2`), the same for all heads; the weights are renormalised over the slots kept. The forward pass uses this sparse reading; the gradient is that of the dense attention (straight-through). `CrossAttention.record` counts how often each slot is read. `hard_gate` (variant `tore_v1d`) forces the write gate of a slot to exactly 0 or 1 in the same way; on a toy model its plasma died, and it was not run on text.
 
+Result (7 December 2026): on enwik8 Tore v1c lost the lead of Tore v1b over the GRU control and its slots were no more separable. The project ended there.
+
 ## 8. Related work (2026)
 
 - J-space, Anthropic, July 2026: https://technologyreview.com/2026/07/09/1140293/anthropic-found-a-hidden-space-where-claude-puzzles-over-concepts
